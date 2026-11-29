@@ -5,7 +5,7 @@ tasks:
   run-lint-stage:
     desc: Lint/validate multiple technologies (non-interactive, for calling from other taskfiles)
     vars:
-      CI_MODULE: '{{.CI_MODULE | default "github.com/stuttgart-things/blueprints/go-microservice@v1.21.0"}}'
+      CI_MODULE: '{{.CI_MODULE | default "github.com/stuttgart-things/blueprints/go-microservice@v3.12.4"}}'
       FUNCTION: '{{.FUNCTION | default "run-static-stage"}}'
       SRC: '{{.SRC | default .USER_WORKING_DIR}}'
       TEST: '{{.TEST | default "false"}}'
@@ -28,7 +28,7 @@ tasks:
     vars:
       CI_MODULE:
         sh: |
-          gum input --placeholder "CI Module" --value "github.com/stuttgart-things/blueprints/go-microservice@v1.21.0"
+          gum input --placeholder "CI Module" --value "github.com/stuttgart-things/blueprints/go-microservice@v3.12.4"
       FUNCTION:
         sh: |
           gum input --placeholder "Function name" --value "run-static-stage"
@@ -103,7 +103,7 @@ tasks:
   run-build-stage:
     desc: Run build stage for Go microservice (non-interactive, for calling from other taskfiles)
     vars:
-      CI_MODULE: '{{.CI_MODULE | default "github.com/stuttgart-things/blueprints/go-microservice@v1.21.0"}}'
+      CI_MODULE: '{{.CI_MODULE | default "github.com/stuttgart-things/blueprints/go-microservice@v3.12.4"}}'
       FUNCTION: '{{.FUNCTION | default "run-build-stage"}}'
       SRC: '{{.SRC | default .USER_WORKING_DIR}}'
       KO_BUILD: '{{.KO_BUILD | default "false"}}'
@@ -130,7 +130,7 @@ tasks:
   run-build-stage-interactive:
     desc: Run build stage for Go microservice with ldflags and ko build
     vars:
-      CI_MODULE: github.com/stuttgart-things/blueprints/go-microservice@v1.21.0
+      CI_MODULE: github.com/stuttgart-things/blueprints/go-microservice@v3.12.4
       FUNCTION: run-build-stage
       SRC:
         sh: |

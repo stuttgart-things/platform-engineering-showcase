@@ -49,7 +49,7 @@ export -path ./flux-instance.yaml
 <summary>ADD CLUSTER TO CROSSPLANE (SOPS ENCRYPTED)</summary>
 
 ```bash
-dagger call -m github.com/stuttgart-things/blueprints/crossplane-configuration@v1.52.0 add-cluster \
+dagger call -m github.com/stuttgart-things/blueprints/crossplane-configuration@v3.12.4 add-cluster \
 --clusterName=in-cluster \
 --deploy-to-cluster=false \
 --useClusterProviderConfig=true \
