@@ -2,5 +2,20 @@
   "$schema": "https://docs.renovatebot.com/renovate-schema.json",
   "extends": [
     "config:recommended"
+  ],
+  "customManagers": [
+    {
+      "customType": "regex",
+      "description": "blueprints module pins (github.com/stuttgart-things/blueprints/<module>@vX.Y.Z) in Taskfiles and docs. All modules share one release line. v1.x stopped building (otel import cycle, stuttgart-things/stuttgart-things#4946).",
+      "managerFilePatterns": [
+        "/\\.(ya?ml|md)$/"
+      ],
+      "matchStrings": [
+        "github\\.com/stuttgart-things/blueprints/[a-z-]+@(?<currentValue>v\\d+\\.\\d+\\.\\d+)"
+      ],
+      "datasourceTemplate": "github-releases",
+      "depNameTemplate": "stuttgart-things/blueprints",
+      "versioningTemplate": "semver"
+    }
   ]
 }
