@@ -1,4 +1,4 @@
-# Source: stuttgart-things/stuttgart-things clusters/labul/proxmox/oidc-test1/nfs-csi.yaml (PR #5264)
+# Source: stuttgart-things/stuttgart-things clusters/labul/proxmox/oidc-test1/nfs-csi.yaml
 ---
 # NFS CSI with CSI snapshots on oidc-test1 -- storage for the Kasten K10 PVC
 # backup example (openebs-hostpath has no snapshots). Same NFS server/share as
@@ -58,3 +58,8 @@ spec:
     kind: GitRepository
     name: flux-k10
   path: ./infra/nfs-csi/snapshot-class
+  # Flux substitutes ${VAR:-default} only when postBuild is set -- without it
+  # the catalog defaults stay literal and the apply fails.
+  postBuild:
+    substitute:
+      NFS_CSI_SNAPSHOT_CLASS_NAME: csi-nfs-snapclass
