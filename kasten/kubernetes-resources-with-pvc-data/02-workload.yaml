@@ -1,0 +1,72 @@
+---
+# Volume on NFS CSI (snapshot-capable via VolumeSnapshotClass
+# csi-nfs-snapclass, annotated k10.kasten.io/is-snapshot-class).
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: data
+  namespace: k10-pvc-test
+spec:
+  accessModes:
+    - ReadWriteOnce
+  storageClassName: nfs3-csi
+  resources:
+    requests:
+      storage: 1Gi
+---
+# Writes a marker file and 10 MiB of random data ONCE (only if the volume is
+# empty) plus a sha256 of it -- after a restore, the same checksum proves the
+# volume content came back from the backup.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: writer
+  namespace: k10-pvc-test
+  labels:
+    app: writer
+spec:
+  replicas: 1
+  strategy:
+    type: Recreate
+  selector:
+    matchLabels:
+      app: writer
+  template:
+    metadata:
+      labels:
+        app: writer
+    spec:
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 65534
+        runAsGroup: 65534
+        fsGroup: 65534
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+        - name: writer
+          image: busybox:1.36
+          command:
+            - sh
+            - -c
+            - |
+              if [ ! -f /data/random.bin ]; then
+                date -u +%FT%TZ > /data/created-at.txt
+                echo "k10 pvc backup test" > /data/marker.txt
+                head -c 10485760 /dev/urandom > /data/random.bin
+                sha256sum /data/random.bin > /data/random.sha256
+              fi
+              cat /data/created-at.txt /data/marker.txt /data/random.sha256
+              exec sleep infinity
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop:
+                - ALL
+          volumeMounts:
+            - name: data
+              mountPath: /data
+      volumes:
+        - name: data
+          persistentVolumeClaim:
+            claimName: data

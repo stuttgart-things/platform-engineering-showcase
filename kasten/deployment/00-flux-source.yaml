@@ -1,0 +1,18 @@
+# Source: stuttgart-things/stuttgart-things clusters/labul/proxmox/oidc-test1/sources/flux-k10.yaml
+---
+# Source of the k10 Kustomization (../k10.yaml) ONLY. Its own pin, so the first
+# K10 deployment does not drag flux-infra (v1.252.1) forward and every other
+# component with it. Fold it into flux-infra once that is past v1.265.0.
+apiVersion: source.toolkit.fluxcd.io/v1
+kind: GitRepository
+metadata:
+  name: flux-k10
+  namespace: flux-system
+  labels:
+    app.kubernetes.io/managed-by: flux
+spec:
+  interval: '1m0s'
+  timeout: '60s'
+  url: https://github.com/stuttgart-things/flux.git
+  ref:
+    tag: v1.265.0

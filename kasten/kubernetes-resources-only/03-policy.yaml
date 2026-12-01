@@ -1,0 +1,33 @@
+---
+# Daily backup of namespace k10-test, keep 3 days, then export to the S3
+# Location Profile `s3` (MinIO bucket). exportData copies volume data too
+# (nothing to copy here: the test app has no PVC).
+#
+# K10 adds exportParameters.migrationToken and receiveString itself on
+# creation -- do not put them into git.
+apiVersion: config.kio.kasten.io/v1alpha1
+kind: Policy
+metadata:
+  name: k10-test-backup
+  namespace: kasten-io
+spec:
+  comment: Backup test of namespace k10-test, export to Location Profile s3
+  frequency: '@daily'
+  retention:
+    daily: 3
+  actions:
+    - action: backup
+    - action: export
+      exportParameters:
+        frequency: '@daily'
+        profile:
+          name: s3
+          namespace: kasten-io
+        exportData:
+          enabled: true
+  selector:
+    matchExpressions:
+      - key: k10.kasten.io/appNamespace
+        operator: In
+        values:
+          - k10-test

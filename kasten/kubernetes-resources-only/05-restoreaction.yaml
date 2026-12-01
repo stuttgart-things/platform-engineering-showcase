@@ -1,0 +1,21 @@
+---
+# Restore a restore point into a NEW namespace (side-by-side, the original
+# stays untouched). K10 requires the action to live in the target namespace,
+# so create k10-test-restore first.
+#
+# Set RESTORE_POINT to the exported restore point (label
+# k10.kasten.io/exportProfile=s3), e.g.:
+#   kubectl get restorepoints -n k10-test -l k10.kasten.io/exportProfile=s3
+# then: envsubst < 05-restoreaction.yaml | kubectl create -f -
+apiVersion: actions.kio.kasten.io/v1alpha1
+kind: RestoreAction
+metadata:
+  generateName: restore-k10-test-
+  namespace: k10-test-restore
+spec:
+  subject:
+    apiVersion: apps.kio.kasten.io/v1alpha1
+    kind: RestorePoint
+    name: ${RESTORE_POINT}
+    namespace: k10-test
+  targetNamespace: k10-test-restore

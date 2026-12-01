@@ -1,0 +1,119 @@
+# Source: stuttgart-things/stuttgart-things clusters/labul/proxmox/oidc-test1/k10.yaml
+---
+# Veeam Kasten K10 on oidc-test1 -- its first deployment (flux infra/k10).
+# Standalone, not in the infra-platform bundle. Three Kustomizations, in this
+# order:
+#
+#   k10                   K10 + HTTPRoute + ZITADEL login (components/oidc)
+#   oidc-test1-k10        kasten-io/k10-s3-secret (SOPS), after k10 has
+#                         created the namespace
+#   k10-location-profile  the S3 Location Profile `s3`, after the Secret --
+#                         K10 validates a Profile once, and one created
+#                         before its Secret stays Failed
+#
+# Backup target: bucket k10-oidc-test1 on the LabUL MinIO, from the MinioBucket
+# XR ../machinery-labul-xrs/minio-k10-oidc-test1.yaml; its keys were copied
+# once into ../oidc-test1-k10/k10-s3-secret.enc.yaml.
+#
+# Login: ZITADEL app k10-oidc-test1 in project kubernetes
+# (../machinery-dev-xrs/zitadel-oidc-client-oidc-test1-k10.yaml), client from
+# Vault cicd-proxmox-labul/oidc-oidc-test1-k10. Groups from the list claim
+# kubernetes_groups (zitadel action kubernetesGroups), prefixed zitadel: like
+# the apiserver's, so oidc-rbac decides what a user sees.
+#
+# Dashboard: https://k10.oidc-test1.sthings-vsphere.labul.sva.de/k10/
+#
+# Check after deploying (a Ready Kustomization does not mean the bucket works):
+#   kubectl get profiles.config.kio.kasten.io -n kasten-io      # STATUS Success
+apiVersion: kustomize.toolkit.fluxcd.io/v1
+kind: Kustomization
+metadata:
+  name: k10
+  namespace: flux-system
+  labels:
+    app.kubernetes.io/managed-by: flux
+    kustomization.stuttgart-things.com/type: infrastructure
+spec:
+  interval: 1h
+  retryInterval: 1m
+  # K10 starts ~20 Deployments; wait covers them and the ExternalSecret.
+  timeout: 20m
+  prune: true
+  wait: true
+  dependsOn:
+    - name: infra-platform
+  sourceRef:
+    kind: GitRepository
+    name: flux-k10
+  path: ./infra/k10
+  components:
+    - components/httproute
+    - components/oidc
+  postBuild:
+    substitute:
+      K10_CLUSTER_NAME: oidc-test1
+      GATEWAY_NAME: cilium-gateway
+      GATEWAY_NAMESPACE: default
+      DOMAIN: oidc-test1.sthings-vsphere.labul.sva.de
+      K10_HOSTNAME: k10
+      # MinIO and ZITADEL certificates come from the Vault PKI, which
+      # trust-manager's cluster-trust-bundle (synced into every namespace)
+      # carries.
+      K10_CA_CERT_CONFIGMAP: cluster-trust-bundle
+      K10_OIDC_ISSUER_URL: https://zitadel.infra.sthings-vsphere.labul.sva.de
+      K10_OIDC_ESO_SECRET_PATH: oidc-oidc-test1-k10
+      K10_ESO_SECRET_STORE_NAME: vault-oidc-test1
+---
+apiVersion: kustomize.toolkit.fluxcd.io/v1
+kind: Kustomization
+metadata:
+  name: oidc-test1-k10
+  namespace: flux-system
+  labels:
+    app.kubernetes.io/managed-by: flux
+    kustomization.stuttgart-things.com/type: infrastructure
+spec:
+  interval: 1h
+  retryInterval: 1m
+  timeout: 5m
+  prune: true
+  wait: true
+  dependsOn:
+    - name: k10
+  # Explicit: the FluxInstance's sops patch reaches the operator-generated
+  # flux-system Kustomization only, not one declared here. Without this, Flux
+  # applies the ENC[...] strings as the Secret's values and MinIO answers
+  # K10's HeadBucket with 400 MissingFields.
+  decryption:
+    provider: sops
+    secretRef:
+      name: sops-age
+  sourceRef:
+    kind: GitRepository
+    name: flux-system
+  path: ./clusters/labul/proxmox/oidc-test1-k10
+---
+apiVersion: kustomize.toolkit.fluxcd.io/v1
+kind: Kustomization
+metadata:
+  name: k10-location-profile
+  namespace: flux-system
+  labels:
+    app.kubernetes.io/managed-by: flux
+    kustomization.stuttgart-things.com/type: infrastructure
+spec:
+  interval: 1h
+  retryInterval: 1m
+  timeout: 5m
+  prune: true
+  wait: true
+  dependsOn:
+    - name: oidc-test1-k10
+  sourceRef:
+    kind: GitRepository
+    name: flux-k10
+  path: ./infra/k10/location-profile
+  postBuild:
+    substitute:
+      K10_PROFILE_BUCKET: k10-oidc-test1
+      K10_PROFILE_S3_ENDPOINT: https://artifacts.platform.sthings-vsphere.labul.sva.de

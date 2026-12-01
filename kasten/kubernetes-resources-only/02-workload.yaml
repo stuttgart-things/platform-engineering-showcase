@@ -1,0 +1,33 @@
+---
+# A ConfigMap with a recognisable value -- after a restore it proves the
+# objects came back from the backup and were not recreated by hand.
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: hello
+  namespace: k10-test
+data:
+  message: k10 backup test 2026-12-01
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: web
+  namespace: k10-test
+  labels:
+    app: web
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: web
+  template:
+    metadata:
+      labels:
+        app: web
+    spec:
+      containers:
+        - name: web
+          image: nginxinc/nginx-unprivileged:1.27-alpine
+          ports:
+            - containerPort: 8080

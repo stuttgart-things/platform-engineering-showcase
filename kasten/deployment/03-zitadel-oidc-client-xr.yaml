@@ -1,0 +1,50 @@
+# Source: stuttgart-things/stuttgart-things clusters/labul/proxmox/machinery-dev-xrs/zitadel-oidc-client-oidc-test1-k10.yaml
+---
+# The Kasten K10 login of oidc-test1 (flux infra/k10 components/oidc): ZITADEL
+# app k10-oidc-test1 in the LabUL project `kubernetes`, built by the
+# zitadel-oidc-client Configuration (crossplane-configurations, v0.2.0).
+#
+# WHY the `kubernetes` project: K10 impersonates the logged-in user as
+# zitadel:<email> with groups zitadel:<role> -- the roles of the CLIENT's
+# project, read from the list claim kubernetes_groups (zitadel action
+# kubernetesGroups, ../../vsphere/infra-sthings/zitadel-portal-config). In
+# `kubernetes` those are k8s-admin / -edit / -view, so the cluster's
+# oidc-rbac bindings apply unchanged, as for flux-web and Headlamp.
+#
+#   state   CPC s3 -- LabUL MinIO bucket tofu-state, prefix machinery-dev.
+#   Vault   cicd-proxmox-labul/oidc-oidc-test1-k10 (client_id,
+#           client_secret), CPC vault-cluster-secrets, policy
+#           write-cluster-oidc. oidc-test1 reads it with ESO
+#           (flux components/oidc, K10_OIDC_ESO_SECRET_PATH).
+#
+# Callback /k10/auth-svc/v0/oidc/redirect (K10's, under its /k10 prefix).
+# releaseOnDelete defaults to true: deleting this XR leaves the app and the
+# Vault entry.
+apiVersion: zitadel.stuttgart-things.com/v1alpha1
+kind: ZitadelOidcClient
+metadata:
+  name: oidc-test1-k10
+  namespace: zitadel-clients
+  annotations:
+    stuttgart-things.com/management-cluster: machinery-dev
+    stuttgart-things.com/source-path: clusters/labul/proxmox/machinery-dev-xrs/zitadel-oidc-client-oidc-test1-k10.yaml
+spec:
+  providerConfigRef:
+    name: s3
+  zitadel:
+    domain: zitadel.infra.sthings-vsphere.labul.sva.de
+    credentialsSecretRef:
+      name: zitadel-terraform
+      key: terraform.tfvars
+  project: kubernetes
+  app:
+    name: k10-oidc-test1
+    redirectUris:
+      - https://k10.oidc-test1.sthings-vsphere.labul.sva.de/k10/auth-svc/v0/oidc/redirect
+    postLogoutRedirectUris:
+      - https://k10.oidc-test1.sthings-vsphere.labul.sva.de/k10/
+  vault:
+    providerConfigRef:
+      name: vault-cluster-secrets
+    mount: cicd-proxmox-labul
+    path: oidc-oidc-test1-k10

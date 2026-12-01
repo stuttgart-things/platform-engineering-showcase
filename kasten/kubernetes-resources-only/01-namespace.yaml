@@ -1,0 +1,6 @@
+---
+# The application to protect. K10 treats a namespace as one application.
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: k10-test

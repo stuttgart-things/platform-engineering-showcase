@@ -1,0 +1,18 @@
+---
+# Restore the EXPORTED restore point (data from S3, not the local snapshot)
+# into a new namespace. The action must live in the target namespace.
+#   kubectl create namespace k10-pvc-test-restore
+#   export RESTORE_POINT=...   # see README.md
+#   envsubst < 05-restoreaction.yaml | kubectl create -f -
+apiVersion: actions.kio.kasten.io/v1alpha1
+kind: RestoreAction
+metadata:
+  generateName: restore-k10-pvc-test-
+  namespace: k10-pvc-test-restore
+spec:
+  subject:
+    apiVersion: apps.kio.kasten.io/v1alpha1
+    kind: RestorePoint
+    name: ${RESTORE_POINT}
+    namespace: k10-pvc-test
+  targetNamespace: k10-pvc-test-restore

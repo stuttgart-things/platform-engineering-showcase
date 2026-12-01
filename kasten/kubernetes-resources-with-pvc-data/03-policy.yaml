@@ -1,0 +1,33 @@
+---
+# Daily backup of namespace k10-pvc-test (CSI snapshot of the PVC), keep 3,
+# then export to Location Profile `s3` WITH volume data: K10 reads the
+# snapshot and copies the data (Kopia, deduplicated + encrypted) to MinIO.
+#
+# K10 adds exportParameters.migrationToken and receiveString itself on
+# creation -- do not put them into git.
+apiVersion: config.kio.kasten.io/v1alpha1
+kind: Policy
+metadata:
+  name: k10-pvc-test-backup
+  namespace: kasten-io
+spec:
+  comment: Backup of namespace k10-pvc-test incl. PVC data, export to Location Profile s3
+  frequency: '@daily'
+  retention:
+    daily: 3
+  actions:
+    - action: backup
+    - action: export
+      exportParameters:
+        frequency: '@daily'
+        profile:
+          name: s3
+          namespace: kasten-io
+        exportData:
+          enabled: true
+  selector:
+    matchExpressions:
+      - key: k10.kasten.io/appNamespace
+        operator: In
+        values:
+          - k10-pvc-test

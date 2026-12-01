@@ -1,0 +1,65 @@
+# Source: stuttgart-things/stuttgart-things clusters/labul/proxmox/oidc-test1/nfs-csi.yaml
+---
+# NFS CSI with CSI snapshots on oidc-test1 -- storage for the Kasten K10 PVC
+# backup example (openebs-hostpath has no snapshots). Same NFS server/share as
+# platform-sthings, subDir oidc-test1. oidc-test1 has no snapshot CRDs, so the
+# chart installs them (NFS_CSI_ENABLE_CRDS) together with snapshot-controller.
+# nfs-csi-snapshot-class (below) adds VolumeSnapshotClass csi-nfs-snapclass,
+# annotated for K10 -- its own Kustomization, because the CRDs only exist
+# once the nfs-csi HelmRelease is done.
+#
+# Source flux-k10 (sources/flux-k10.yaml): snapshot-class is newer than
+# flux-infra's pin.
+apiVersion: kustomize.toolkit.fluxcd.io/v1
+kind: Kustomization
+metadata:
+  name: nfs-csi
+  namespace: flux-system
+  labels:
+    app.kubernetes.io/managed-by: flux
+    kustomization.stuttgart-things.com/type: infrastructure
+spec:
+  interval: 1h
+  retryInterval: 1m
+  timeout: 10m
+  prune: true
+  wait: true
+  dependsOn:
+    - name: infra-platform
+  sourceRef:
+    kind: GitRepository
+    name: flux-k10
+  path: ./infra/nfs-csi
+  postBuild:
+    substitute:
+      NFS_SERVER_FQDN: 10.31.101.26
+      NFS_SHARE_PATH: /data/col1/sthings
+      CLUSTER_NAME: oidc-test1
+      NFS_CSI_ENABLE_SNAPSHOTTER: "true"
+      NFS_CSI_ENABLE_CRDS: "true"
+---
+apiVersion: kustomize.toolkit.fluxcd.io/v1
+kind: Kustomization
+metadata:
+  name: nfs-csi-snapshot-class
+  namespace: flux-system
+  labels:
+    app.kubernetes.io/managed-by: flux
+    kustomization.stuttgart-things.com/type: infrastructure
+spec:
+  interval: 1h
+  retryInterval: 1m
+  timeout: 5m
+  prune: true
+  wait: true
+  dependsOn:
+    - name: nfs-csi
+  sourceRef:
+    kind: GitRepository
+    name: flux-k10
+  path: ./infra/nfs-csi/snapshot-class
+  # Flux substitutes ${VAR:-default} only when postBuild is set -- without it
+  # the catalog defaults stay literal and the apply fails.
+  postBuild:
+    substitute:
+      NFS_CSI_SNAPSHOT_CLASS_NAME: csi-nfs-snapclass
