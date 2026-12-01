@@ -1,0 +1,9 @@
+---
+# The declarative part (app + policy). Run/Restore actions use generateName
+# and are created imperatively -- see README.md.
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+resources:
+  - 01-namespace.yaml
+  - 02-workload.yaml
+  - 03-policy.yaml

@@ -1,0 +1,172 @@
+# KASTEN K10
+
+Veeam Kasten K10 (Kubernetes backup & restore), deployed with GitOps through the
+stuttgart-things flux catalog, with Gateway API access, ZITADEL single sign-on and an
+S3 (MinIO) backup target. First rollout: cluster **oidc-test1** (LabUL, RKE2 + Cilium),
+2026-12-01.
+
+| | |
+|---|---|
+| Chart | `k10` 9.0.12 from `https://charts.kasten.io` |
+| Catalog | [stuttgart-things/flux `infra/k10`](https://github.com/stuttgart-things/flux/tree/main/infra/k10) (v1.265.0) · Argo CD variant: [stuttgart-things/argocd `infra/k10`](https://github.com/stuttgart-things/argocd/tree/main/infra/k10) |
+| Dashboard | `https://k10.oidc-test1.sthings-vsphere.labul.sva.de/k10/` |
+| Login | ZITADEL (OIDC); token login as alternative |
+| Backup target | MinIO bucket `k10-oidc-test1` via Location Profile `s3` |
+
+| Folder | Content |
+|---|---|
+| [`deployment/`](./deployment) | The manifests that deploy K10 on oidc-test1 (flux source + Kustomizations, MinIO bucket XR, ZITADEL client XR, S3 secret shape, ZITADEL action) |
+| [`test-backup/`](./test-backup) | Demo app, backup/export policy, run-now and restore actions — the tested backup → S3 → restore flow |
+
+## ARCHITECTURE
+
+```mermaid
+flowchart LR
+  user([User]) -->|https k10.domain/k10/| gw[Cilium Gateway]
+  gw -->|HTTPRoute k10| k10gw[K10 gateway svc]
+  k10gw --> k10[K10 services]
+  k10 -->|OIDC login| zitadel[ZITADEL]
+  k10 -->|impersonate zitadel:email + groups| api[kube-apiserver / RBAC]
+  k10 -->|export via Location Profile s3| minio[(MinIO bucket k10-oidc-test1)]
+
+  subgraph git [Git]
+    catalog[flux catalog infra/k10]
+    cluster[cluster repo oidc-test1/k10.yaml]
+  end
+  cluster -->|Flux Kustomizations| k10
+
+  subgraph mgmt [Management clusters / Crossplane]
+    bucketxr[MinioBucket XR] --> minio
+    clientxr[ZitadelOidcClient XR] --> zitadel
+    clientxr -->|client_id/secret| vault[(Vault)]
+  end
+  vault -->|ESO| k10
+```
+
+## WHAT WE DEFINED
+
+### 1. Deployment via Flux
+
+The flux catalog entry `infra/k10` is a **base** (Namespace, HelmRepository, HelmRelease)
+plus opt-in **components** and a separate path for the backup target. A cluster consumes it
+with three Kustomizations, chained by `dependsOn`
+([`deployment/01-flux-kustomizations.yaml`](./deployment/01-flux-kustomizations.yaml)):
+
+| Order | Kustomization | Path | What it creates |
+|---|---|---|---|
+| 1 | `k10` | `infra/k10` + `components/httproute` + `components/oidc` | K10 HelmRelease, HTTPRoute, OIDC client secret (ESO) |
+| 2 | `oidc-test1-k10` | cluster repo, SOPS | `kasten-io/k10-s3-secret` (S3 keys) |
+| 3 | `k10-location-profile` | `infra/k10/location-profile` | Location Profile `s3` |
+
+Everything cluster-specific is a `postBuild.substitute` variable (hostname, domain, gateway,
+issuer, bucket, endpoint, …); the catalog carries the defaults. The chart version is pinned
+in the catalog with a Renovate annotation.
+
+```yaml
+# excerpt
+spec:
+  sourceRef: {kind: GitRepository, name: flux-k10}   # flux catalog @ v1.265.0
+  path: ./infra/k10
+  components:
+    - components/httproute
+    - components/oidc
+  postBuild:
+    substitute:
+      K10_CLUSTER_NAME: oidc-test1
+      GATEWAY_NAME: cilium-gateway
+      DOMAIN: oidc-test1.sthings-vsphere.labul.sva.de
+      K10_OIDC_ISSUER_URL: https://zitadel.infra.sthings-vsphere.labul.sva.de
+      K10_CA_CERT_CONFIGMAP: cluster-trust-bundle   # trust-manager bundle (lab CA)
+```
+
+### 2. HTTPRoute (Gateway API)
+
+The K10 chart only knows Ingress / OpenShift Route — no Gateway API. `components/httproute`
+adds an `HTTPRoute` on the cluster's Cilium Gateway:
+
+- `/` → **302** to `/k10/` (K10 serves everything under `/<release name>/`, there is nothing at `/`)
+- `/k10` → Service `gateway:80` (K10's own API gateway)
+- host `${K10_HOSTNAME:-k10}.${DOMAIN}`, TLS terminates at the Gateway (wildcard cert)
+
+The route is rendered by a small HelmRelease with `dependsOn: k10`, so it is only created
+**after** K10's `gateway` Service exists (see pitfalls).
+
+### 3. Authentication: token **or** ZITADEL OIDC
+
+K10 allows exactly **one** auth mode per cluster. The catalog supports both:
+
+| Mode | How | Use |
+|---|---|---|
+| Token (base default) | no component; log in with a ServiceAccount token | quick start, no IdP needed |
+| ZITADEL OIDC | `components/oidc` | SSO, group-based RBAC |
+
+`components/oidc` switches token auth off and configures `auth.oidcAuth`:
+
+- **Client**: ZITADEL app `k10-oidc-test1` in project `kubernetes`, created by the Crossplane
+  XR `ZitadelOidcClient` ([`deployment/03-zitadel-oidc-client-xr.yaml`](./deployment/03-zitadel-oidc-client-xr.yaml)),
+  which writes `client_id`/`client_secret` to Vault; an ExternalSecret maps them to the
+  keys K10 expects (`client-id`, `client-secret`).
+- **Callback**: `https://k10.<domain>/k10/auth-svc/v0/oidc/redirect`
+- **Identity**: username = `email`, groups = claim `kubernetes_groups`, both prefixed
+  `zitadel:` — the same prefix the kube-apiserver's OIDC config uses. K10 impersonates the
+  user, so the **existing cluster RBAC** (`zitadel:k8s-admin|edit|view`) decides what someone
+  sees in the dashboard. No K10-specific role mapping.
+- **Groups claim**: ZITADEL emits project roles as a *map*; K10 needs a *list*. A small
+  ZITADEL action ([`deployment/05-zitadel-kubernetes-groups-action.tf`](./deployment/05-zitadel-kubernetes-groups-action.tf))
+  adds the list claim `kubernetes_groups`.
+
+### 4. S3 backup target (Location Profile)
+
+- **Bucket** `k10-oidc-test1` on the lab MinIO, created declaratively by the Crossplane XR
+  `MinioBucket` ([`deployment/02-minio-bucket-xr.yaml`](./deployment/02-minio-bucket-xr.yaml)),
+  including a bucket-scoped writer user. Orphan on delete — backups outlive the XR.
+- **Credentials**: Secret `k10-s3-secret`, type `secrets.kanister.io/aws`, SOPS-encrypted in git
+  ([shape](./deployment/04-s3-secret.example.yaml)).
+- **Profile** `s3`: `type: Location`, S3-compatible object store, endpoint + region, TLS
+  verified against the cluster trust bundle.
+- **StorageRepository** is *not* declared: K10 creates it on the first export
+  (here `kopia-metadata-repository-…`, Kopia format).
+
+## DEMO FLOW (≈ 10 min)
+
+1. **GitOps**: show `deployment/01-flux-kustomizations.yaml` → `flux get kustomizations k10 oidc-test1-k10 k10-location-profile`
+2. **SSO**: open the dashboard → redirect to ZITADEL → logged in with own identity; RBAC from the cluster
+3. **Target**: Profiles → `s3` shows *Valid*; `kubectl get profiles.config.kio.kasten.io -n kasten-io`
+4. **Backup**: apply [`test-backup/`](./test-backup), *Run Once* → backup + export *Complete*
+5. **Proof in S3**: objects appear in bucket `k10-oidc-test1` (MinIO console)
+6. **Restore**: restore point → new namespace `k10-test-restore`, ConfigMap value is back
+
+Steps and commands: [`test-backup/README.md`](./test-backup/README.md).
+
+## VERIFY
+
+```bash
+flux get kustomizations -n flux-system | grep k10
+flux get hr -n kasten-io                                  # k10, k10-httproute, k10-location-profile
+kubectl get profiles.config.kio.kasten.io -n kasten-io    # STATUS Success
+kubectl get storagerepositories -n kasten-io              # after the first export
+kubectl get httproute -n kasten-io k10 -o jsonpath='{.status.parents[0].conditions[*].reason}'
+curl -sI https://k10.oidc-test1.sthings-vsphere.labul.sva.de/k10/ | grep -i location   # → ZITADEL
+```
+
+## LESSONS LEARNED / PITFALLS
+
+| Symptom | Cause | Fix (in the catalog) |
+|---|---|---|
+| Dashboard 500 although everything is Ready | HTTPRoute applied before K10's `gateway` Service → Cilium keeps `BackendNotFound`, does not re-resolve | Route rendered by a HelmRelease with `dependsOn: k10` |
+| Profile stays `Failed` | K10 validates a Profile **once**; created before its Secret → never re-checked | Profile is its own path, ordered after the Secret; repair: delete Profile + `flux reconcile hr k10-location-profile -n kasten-io --force` |
+| Profile apply fails on fresh cluster | Profile CRD is created by K10 at runtime, not by the chart | Profile via HelmRelease with `dependsOn: k10` |
+| S3 `400 MissingFields` | SOPS not decrypted — the FluxInstance's sops patch only covers `flux-system` | `spec.decryption` on every Kustomization with SOPS files |
+| Login works, but no groups / no permissions | ZITADEL roles claim is a map | ZITADEL action → list claim `kubernetes_groups` |
+| TLS errors to MinIO / ZITADEL | lab CA not trusted | `cacertconfigmap` = trust-manager bundle |
+
+## LIMITATIONS (be upfront in the demo)
+
+- oidc-test1 runs `openebs-hostpath` **without CSI snapshots** (no `VolumeSnapshotClass`).
+  The demo therefore backs up **application configuration** (export type `appConfigOnly`).
+  PVC data needs a CSI driver with snapshot support (e.g. Longhorn, Ceph, vSphere CSI) —
+  then `exportData: true` in the policy exports volume data to S3 as well.
+- Policies and actions in `test-backup/` are applied by hand for the demo; for production
+  they belong in the cluster repo (Policy is declarative, Run/Restore actions are not).
+- Argo CD catalog (`stuttgart-things/argocd infra/k10`) exists but does not yet have the
+  ordering fixes and OIDC parity of the flux variant.

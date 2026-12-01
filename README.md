@@ -11,6 +11,7 @@ Composable infrastructure for fast-moving teams
 | 🚦 [ARGOCD](./argocd/README.md)      | GitOps continuous delivery for Kubernetes (see ArgoCD folder) |
 | 🚚 [KARGO](./kargo/README.md)        | Progressive delivery and GitOps for Kubernetes workloads |
 | 🛡️ [KEYCLOAK](./keycloak/README.md)  | Identity and access management for modern applications |
+| 💾 [KASTEN](./kasten/README.md)      | Kubernetes backup & restore (Veeam Kasten K10) via Flux, with HTTPRoute, ZITADEL SSO and S3 target |
 
 ## Cluster Bootstrap
 

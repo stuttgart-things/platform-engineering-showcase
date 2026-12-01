@@ -1,0 +1,37 @@
+# Source: stuttgart-things/stuttgart-things clusters/labul/proxmox/machinery-labul-xrs/minio-k10-oidc-test1.yaml
+---
+# Backup target of Kasten K10 on oidc-test1 (first K10 deployment, flux
+# infra/k10, stuttgart-things/flux#1129).
+#
+#   MinioBucket (storage/minio)
+#     -> bucket + policy + user k10-oidc-test1-writer on the LabUL MinIO
+#        (platform-sthings, artifacts.platform.sthings-vsphere.labul.sva.de)
+#     -> keys AWS_ACCESS_KEY_ID / AWS_SECRET_ACCESS_KEY in Secret
+#        crossplane-system/k10-oidc-test1-writer on machinery-labul
+#
+# The keys are copied ONCE into SOPS on oidc-test1
+# (../oidc-test1/k10-s3-secret.enc.yaml, type secrets.kanister.io/aws): the
+# connection Secret lands here, not on oidc-test1. Rotating them means copying
+# again.
+#
+# Orphan (the default) and prune disabled, as for every bucket: the backups
+# outlive this file.
+apiVersion: storage.stuttgart-things.com/v1alpha1
+kind: MinioBucket
+metadata:
+  name: k10-oidc-test1
+  annotations:
+    stuttgart-things.com/management-cluster: machinery-labul
+    stuttgart-things.com/source-path: clusters/labul/proxmox/machinery-labul-xrs/minio-k10-oidc-test1.yaml
+    kustomize.toolkit.fluxcd.io/prune: disabled
+spec:
+  providerConfigRef:
+    name: minio
+  bucketName: k10-oidc-test1
+  region: us-east-1
+  access:
+    - name: writer
+      scope: bucket
+      connectionSecret:
+        name: k10-oidc-test1-writer
+        namespace: crossplane-system
