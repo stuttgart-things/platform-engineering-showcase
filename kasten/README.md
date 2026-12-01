@@ -15,8 +15,9 @@ S3 (MinIO) backup target. First rollout: cluster **oidc-test1** (LabUL, RKE2 + C
 
 | Folder | Content |
 |---|---|
-| [`deployment/`](./deployment) | The manifests that deploy K10 on oidc-test1 (flux source + Kustomizations, MinIO bucket XR, ZITADEL client XR, S3 secret shape, ZITADEL action) |
+| [`deployment/`](./deployment) | The manifests that deploy K10 on oidc-test1 (flux source + Kustomizations, MinIO bucket XR, ZITADEL client XR, S3 secret shape, ZITADEL action, NFS CSI + VolumeSnapshotClass) |
 | [`kubernetes-resources-only/`](./kubernetes-resources-only) | **Example:** backup → S3 export → restore of a namespace with Kubernetes resources only (no PVC data) — tested |
+| [`kubernetes-resources-with-pvc-data/`](./kubernetes-resources-with-pvc-data) | **Example:** same with a PVC — CSI snapshot, volume data exported to S3, restored with identical checksum — tested |
 
 ## ARCHITECTURE
 
@@ -145,6 +146,7 @@ One folder per backup scenario, each self-contained (app, policy, run/restore ac
 | Example | Scenario | Status |
 |---|---|---|
 | [`kubernetes-resources-only/`](./kubernetes-resources-only) | Namespace with Deployment + ConfigMap, backup + export to S3, side-by-side restore | tested on oidc-test1 (2026-12-01) |
+| [`kubernetes-resources-with-pvc-data/`](./kubernetes-resources-with-pvc-data) | Namespace with PVC (NFS CSI) — CSI snapshot, export **with volume data** to S3, restore from S3, sha256 check | tested on oidc-test1 (2026-12-01) |
 
 ## VERIFY
 
@@ -167,13 +169,17 @@ curl -sI https://k10.oidc-test1.sthings-vsphere.labul.sva.de/k10/ | grep -i loca
 | S3 `400 MissingFields` | SOPS not decrypted — the FluxInstance's sops patch only covers `flux-system` | `spec.decryption` on every Kustomization with SOPS files |
 | Login works, but no groups / no permissions | ZITADEL roles claim is a map | ZITADEL action → list claim `kubernetes_groups` |
 | TLS errors to MinIO / ZITADEL | lab CA not trusted | `cacertconfigmap` = trust-manager bundle |
+| VolumeSnapshotClass rejected (`.spec: field not declared in schema`) | sthings-cluster helper renders only `.spec`; chart CRDs live in `templates/` | Plain manifest in its own path `infra/nfs-csi/snapshot-class`, Kustomization `dependsOn: nfs-csi` |
 
 ## LIMITATIONS (be upfront in the demo)
 
-- oidc-test1 runs `openebs-hostpath` **without CSI snapshots** (no `VolumeSnapshotClass`).
-  The demo therefore backs up **application configuration** (export type `appConfigOnly`).
-  PVC data needs a CSI driver with snapshot support (e.g. Longhorn, Ceph, vSphere CSI) —
-  then `exportData: true` in the policy exports volume data to S3 as well.
+- PVC data needs a CSI driver with **snapshot support** and a VolumeSnapshotClass annotated
+  `k10.kasten.io/is-snapshot-class: "true"`. oidc-test1's default `openebs-hostpath` has none;
+  volumes for backup therefore use **NFS CSI** (`nfs3-csi`, class `csi-nfs-snapclass`,
+  [`deployment/06-nfs-csi-snapshots.yaml`](./deployment/06-nfs-csi-snapshots.yaml)).
+  An NFS snapshot is a `.tar.gz` on the same share — fine for a demo; in production prefer a
+  block CSI with native snapshots (Longhorn, Ceph RBD, vSphere CSI, cloud disks).
+- PVCs on `openebs-hostpath` are still backed up as Kubernetes resources only (no data).
 - Policies and actions in the example folders are applied by hand for the demo; for production
   they belong in the cluster repo (Policy is declarative, Run/Restore actions are not).
 - Argo CD catalog (`stuttgart-things/argocd infra/k10`) exists but does not yet have the

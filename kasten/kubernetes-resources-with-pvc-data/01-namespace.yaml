@@ -1,0 +1,6 @@
+---
+# The application to protect: a namespace with a PVC holding real data.
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: k10-pvc-test
