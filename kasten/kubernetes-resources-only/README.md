@@ -1,6 +1,8 @@
-# K10 TEST BACKUP
+# K10 EXAMPLE: KUBERNETES RESOURCES ONLY
 
-Backup → export to S3 → restore of a small demo namespace. Tested on oidc-test1 on
+Backup → export to S3 → restore of a small demo namespace that holds **only Kubernetes
+resources** (Deployment, ConfigMap) — no PersistentVolumeClaims, so K10 exports the
+application configuration (export type `appConfigOnly`), no volume data. Tested on oidc-test1 on
 2026-12-01 (backup + export *Complete*, restore into a new namespace *Complete*).
 
 | File | What |

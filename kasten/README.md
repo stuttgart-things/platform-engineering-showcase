@@ -16,7 +16,7 @@ S3 (MinIO) backup target. First rollout: cluster **oidc-test1** (LabUL, RKE2 + C
 | Folder | Content |
 |---|---|
 | [`deployment/`](./deployment) | The manifests that deploy K10 on oidc-test1 (flux source + Kustomizations, MinIO bucket XR, ZITADEL client XR, S3 secret shape, ZITADEL action) |
-| [`test-backup/`](./test-backup) | Demo app, backup/export policy, run-now and restore actions — the tested backup → S3 → restore flow |
+| [`kubernetes-resources-only/`](./kubernetes-resources-only) | **Example:** backup → S3 export → restore of a namespace with Kubernetes resources only (no PVC data) — tested |
 
 ## ARCHITECTURE
 
@@ -132,11 +132,19 @@ K10 allows exactly **one** auth mode per cluster. The catalog supports both:
 1. **GitOps**: show `deployment/01-flux-kustomizations.yaml` → `flux get kustomizations k10 oidc-test1-k10 k10-location-profile`
 2. **SSO**: open the dashboard → redirect to ZITADEL → logged in with own identity; RBAC from the cluster
 3. **Target**: Profiles → `s3` shows *Valid*; `kubectl get profiles.config.kio.kasten.io -n kasten-io`
-4. **Backup**: apply [`test-backup/`](./test-backup), *Run Once* → backup + export *Complete*
+4. **Backup**: apply an example, e.g. [`kubernetes-resources-only/`](./kubernetes-resources-only), *Run Once* → backup + export *Complete*
 5. **Proof in S3**: objects appear in bucket `k10-oidc-test1` (MinIO console)
 6. **Restore**: restore point → new namespace `k10-test-restore`, ConfigMap value is back
 
-Steps and commands: [`test-backup/README.md`](./test-backup/README.md).
+Steps and commands: [`kubernetes-resources-only/README.md`](./kubernetes-resources-only/README.md).
+
+## EXAMPLES
+
+One folder per backup scenario, each self-contained (app, policy, run/restore actions, README).
+
+| Example | Scenario | Status |
+|---|---|---|
+| [`kubernetes-resources-only/`](./kubernetes-resources-only) | Namespace with Deployment + ConfigMap, backup + export to S3, side-by-side restore | tested on oidc-test1 (2026-12-01) |
 
 ## VERIFY
 
@@ -166,7 +174,7 @@ curl -sI https://k10.oidc-test1.sthings-vsphere.labul.sva.de/k10/ | grep -i loca
   The demo therefore backs up **application configuration** (export type `appConfigOnly`).
   PVC data needs a CSI driver with snapshot support (e.g. Longhorn, Ceph, vSphere CSI) —
   then `exportData: true` in the policy exports volume data to S3 as well.
-- Policies and actions in `test-backup/` are applied by hand for the demo; for production
+- Policies and actions in the example folders are applied by hand for the demo; for production
   they belong in the cluster repo (Policy is declarative, Run/Restore actions are not).
 - Argo CD catalog (`stuttgart-things/argocd infra/k10`) exists but does not yet have the
   ordering fixes and OIDC parity of the flux variant.
