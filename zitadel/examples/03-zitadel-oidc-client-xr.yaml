@@ -1,0 +1,42 @@
+# Source: stuttgart-things/stuttgart-things
+#   clusters/labul/proxmox/machinery-dev-xrs/zitadel-oidc-client-oidc-test1-k10.yaml
+---
+# One OIDC client of one app on one cluster -- here the Kasten K10 login of
+# oidc-test1 -- ordered as a Crossplane XR on a management cluster
+# (machinery-dev). The zitadel-oidc-client Configuration
+# (stuttgart-things/crossplane-configurations) runs OpenTofu with the ZITADEL
+# provider and writes client_id / client_secret to Vault.
+#
+#   project   an existing project of the lab root (01-...tf); the client's
+#             project decides which roles end up in the token
+#   state     ProviderConfig s3 -- MinIO bucket, one key per Workspace
+#   Vault     <mount>/<path> (client_id, client_secret); the cluster reads
+#             it with ESO (04-external-secret.yaml)
+#
+# releaseOnDelete defaults to true: deleting the XR leaves the app and the
+# Vault entry, so a re-applied XR does not hand out new credentials.
+apiVersion: zitadel.stuttgart-things.com/v1alpha1
+kind: ZitadelOidcClient
+metadata:
+  name: oidc-test1-k10
+  namespace: zitadel-clients
+spec:
+  providerConfigRef:
+    name: s3
+  zitadel:
+    domain: zitadel.infra.sthings-vsphere.labul.sva.de
+    credentialsSecretRef:        # the terraform machine user's key, on the management cluster
+      name: zitadel-terraform
+      key: terraform.tfvars
+  project: kubernetes
+  app:
+    name: k10-oidc-test1
+    redirectUris:
+      - https://k10.oidc-test1.sthings-vsphere.labul.sva.de/k10/auth-svc/v0/oidc/redirect
+    postLogoutRedirectUris:
+      - https://k10.oidc-test1.sthings-vsphere.labul.sva.de/k10/
+  vault:
+    providerConfigRef:
+      name: vault-cluster-secrets
+    mount: cicd-proxmox-labul
+    path: oidc-oidc-test1-k10

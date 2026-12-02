@@ -1,0 +1,34 @@
+# Source: stuttgart-things/stuttgart-things
+#   ansible/exec/labul/infra-sthings-rke2/authentication-config.yaml
+---
+# kube-apiserver --authentication-config (structured authentication,
+# Kubernetes >= 1.30) of every RKE2 cluster in the lab. Rendered once per lab,
+# copied to the server nodes as it is. Certificates and ServiceAccount tokens
+# keep working; ZITADEL down only breaks OIDC logins.
+#
+# Trimmed: audiences replaced by placeholders, CA bundle left out.
+apiVersion: apiserver.config.k8s.io/v1
+kind: AuthenticationConfiguration
+jwt:
+  - issuer:
+      url: https://zitadel.infra.sthings-vsphere.labul.sva.de
+      # Client IDs of the lab's apps in project `kubernetes`:
+      #   kubernetes           kubelogin (native, public)
+      #   kubernetes-headlamp  Headlamp of every cluster
+      # Two audiences need MatchAny.
+      audiences:
+        - "<client id of app kubernetes>"
+        - "<client id of app kubernetes-headlamp>"
+      audienceMatchPolicy: MatchAny
+      # CA that signs the ZITADEL endpoint (lab Vault PKI root), PEM.
+      certificateAuthority: |
+        <lab root CA, PEM>
+    claimMappings:
+      username:
+        claim: email
+        prefix: "zitadel:"
+      # Keys of the roles MAP claim as zitadel:<role>. dyn() is required
+      # (claims are typed any); `"<claim>" in claims` compiles but fails every
+      # login; has() takes no claim name with colons.
+      groups:
+        expression: 'dyn(claims[?"urn:zitadel:iam:org:project:roles"].orValue({})).map(r, "zitadel:" + r)'
