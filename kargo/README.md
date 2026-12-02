@@ -4,8 +4,11 @@ https://docs.kargo.io/quickstart/
 
 https://raw.githubusercontent.com/akuity/kargo/main/hack/quickstart/kind.sh
 
+Prerequisites: cert-manager and Argo CD (see [../argocd](../argocd/README.md)).
+
 ```bash
-argo_rollouts_chart_version=2.40.1
+# renovate: datasource=helm depName=argo-rollouts registryUrl=https://argoproj.github.io/argo-helm
+argo_rollouts_chart_version=2.43.12
 helm install argo-rollouts argo-rollouts \
 --repo https://argoproj.github.io/argo-helm \
 --version $argo_rollouts_chart_version \
@@ -14,16 +17,34 @@ helm install argo-rollouts argo-rollouts \
 --wait
 ```
 
+The admin password and the token signing key are created at deploy time and
+never stored in this repo.
 
 ```bash
+## ENTER (OR GENERATE) THE ADMIN PASSWORD
+sudo apt -y install apache2-utils   # provides htpasswd
+
+KARGO_ADMIN_PASSWORD=$(gum input --password --placeholder "Kargo admin password")
+# or: KARGO_ADMIN_PASSWORD=$(openssl rand -base64 18)
+
+# Kargo accepts bcrypt hashes (or the output of `kargo hash-password`)
+export KARGO_ADMIN_PASSWORD_HASH=$(htpasswd -nbBC 10 "" "${KARGO_ADMIN_PASSWORD}" | tr -d ':\n')
+export KARGO_TOKEN_SIGNING_KEY=$(openssl rand -base64 29 | tr -d "=+/" | cut -c1-32)
+unset KARGO_ADMIN_PASSWORD
+```
+
+```bash
+# renovate: datasource=docker depName=ghcr.io/akuity/kargo-charts/kargo
+kargo_chart_version=1.12.7
 helm upgrade --install kargo \
 oci://ghcr.io/akuity/kargo-charts/kargo \
+--version $kargo_chart_version \
 --namespace kargo \
 --create-namespace \
 --set api.service.type=NodePort \
 --set api.service.nodePort=30081 \
---set api.adminAccount.passwordHash='$2a$10$Zrhhie4vLz5ygtVSaif6o.qN36jgs6vjtMBdM6yrU1FOeiAAMMxOm' \
---set api.adminAccount.tokenSigningKey=iwishtowashmyirishwristwatch \
+--set-string api.adminAccount.passwordHash="${KARGO_ADMIN_PASSWORD_HASH}" \
+--set-string api.adminAccount.tokenSigningKey="${KARGO_TOKEN_SIGNING_KEY}" \
 --set externalWebhooksServer.service.type=NodePort \
 --set externalWebhooksServer.service.nodePort=30082 \
 --wait
