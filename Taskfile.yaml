@@ -12,22 +12,6 @@ vars:
     sh: echo ${PWD##*/}
 
 tasks:
-  run-terraform-shell:
-    cmds:
-      - |
-        MOUNT=$(echo "{{.directory | join "\n"}}" | gum choose)
-        dagger -c '
-          container |
-            from cgr.dev/chainguard/wolfi-base |
-            with-exec apk add curl git bash wget terraform kubectl |
-            with-mounted-directory "'"$MOUNT"'" "'"$MOUNT"'" |
-            with-mounted-file /root/.kube/config ../../../.kube/keycloak-cluster |
-            terminal
-        '
-    vars:
-      directory:
-        - keycloak
-
   destroy-kind-cluster:
     desc: Destroy a KinD cluster (warns on orphaned Crossplane-managed infra, prunes its kubeconfig)
     vars:
