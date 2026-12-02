@@ -16,6 +16,29 @@
       "datasourceTemplate": "github-releases",
       "depNameTemplate": "stuttgart-things/blueprints",
       "versioningTemplate": "semver"
+    },
+    {
+      "customType": "regex",
+      "description": "Pins annotated with a `# renovate: datasource=... depName=... [registryUrl=...]` comment on the line above (helmfile values, shell variables in READMEs, xpkg package refs). The version is the first semver after a `:` or `=` on the next line.",
+      "managerFilePatterns": [
+        "/\\.(ya?ml|md|gotmpl)$/"
+      ],
+      "matchStrings": [
+        "#\\s*renovate:\\s*datasource=(?<datasource>\\S+)\\s+depName=(?<depName>\\S+)(\\s+registryUrl=(?<registryUrl>\\S+))?\\s*\\n[^\\n]*?[:=]\\s*\"?(?<currentValue>v?\\d+\\.\\d+\\.\\d+[^\\s\"',]*)"
+      ]
+    },
+    {
+      "customType": "regex",
+      "description": "kind node images (kindest/node:vX.Y.Z[@sha256:...]) in kind cluster configs. Keep tag and digest in step with the kind release notes.",
+      "managerFilePatterns": [
+        "/\\.(ya?ml|md)$/"
+      ],
+      "matchStrings": [
+        "kindest/node:(?<currentValue>v\\d+\\.\\d+\\.\\d+)(@(?<currentDigest>sha256:[a-f0-9]{64}))?"
+      ],
+      "datasourceTemplate": "docker",
+      "depNameTemplate": "kindest/node",
+      "versioningTemplate": "docker"
     }
   ]
 }
