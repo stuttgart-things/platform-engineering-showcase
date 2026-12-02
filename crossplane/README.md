@@ -25,3 +25,14 @@ kubectl create clusterrolebinding provider-kubernetes-admin-binding --clusterrol
 
 kubectl apply -f provider-in-cluster
 ```
+
+`provider-in-cluster/` creates the `in-cluster` config for both API flavours the
+v1.x providers serve: the cluster-scoped `ProviderConfig`
+(`helm.crossplane.io` / `kubernetes.crossplane.io`, the API the KCL modules in
+`kind/README.md` render) and the Crossplane v2 namespaced `ClusterProviderConfig`
+(`helm.m.crossplane.io` / `kubernetes.m.crossplane.io`). Apply it once the
+providers are `Healthy`, otherwise the CRDs are not there yet:
+
+```bash
+kubectl wait provider.pkg.crossplane.io --all --for=condition=Healthy --timeout=300s
+```

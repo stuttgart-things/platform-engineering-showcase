@@ -6,3 +6,14 @@ metadata:
 spec:
   credentials:
     source: InjectedIdentity
+---
+# provider-helm v1.x also serves the Crossplane v2 namespaced API
+# (helm.m.crossplane.io). Namespaced Releases reference this one with
+# providerConfigRef: {kind: ClusterProviderConfig, name: in-cluster}.
+apiVersion: helm.m.crossplane.io/v1beta1
+kind: ClusterProviderConfig
+metadata:
+  name: in-cluster
+spec:
+  credentials:
+    source: InjectedIdentity
