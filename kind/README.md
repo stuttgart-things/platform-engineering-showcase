@@ -194,11 +194,14 @@ exportKubeConfig:
 
 ```bash
 # INSTALL
+# renovate: datasource=helm depName=vcluster registryUrl=https://charts.loft.sh
+VCLUSTER_VERSION=0.38.0
+
 helm repo add loft https://charts.loft.sh && \
-helm repo udpate
+helm repo update
 
 helm upgrade --install xplane  \
-loft/vcluster --version 0.29.0  \
+loft/vcluster --version ${VCLUSTER_VERSION}  \
 --create-namespace -n vcluster  \
 --values vcluster.yaml
 ```
@@ -206,11 +209,15 @@ loft/vcluster --version 0.29.0  \
 </details>
 
 ```bash
-kcl run --quiet oci://ghcr.io/stuttgart-things/xplane-vcluster:0.29.2 -D params='{
+# renovate: datasource=helm depName=vcluster registryUrl=https://charts.loft.sh
+VCLUSTER_VERSION=0.38.0
+
+# renovate: datasource=docker depName=ghcr.io/stuttgart-things/xplane-vcluster
+kcl run --quiet oci://ghcr.io/stuttgart-things/xplane-vcluster:0.29.6 -D params='{
   "oxr": {
     "spec": {
       "name": "vcluster-k3s-tink3",
-      "version": "0.29.0",
+      "version": "'"${VCLUSTER_VERSION}"'",
       "clusterName": "k3s-tink1",
       "targetNamespace": "vcluster-k3s-tink3",
       "storageClass": "local-path",

@@ -6,11 +6,15 @@ networking:
   disableDefaultCNI: true
   kubeProxyMode: none
 name: platform-cluster
+# ImageVolume is GA (locked on) since 1.36 and the gate goes away in 1.39;
+# drop it before moving to 1.39.
 featureGates:
   ImageVolume: true
+# Node images: digest-pinned as listed in the kind v0.33.0 release notes; use
+# kind >= v0.33.0 with them.
 nodes:
   - role: control-plane
-    image: kindest/node:v1.34.0
+    image: kindest/node:v1.36.4@sha256:099e049362a1526b2db71494e1947aae99bd16290d7c895f2b7ea312e3cbfaed
     extraPortMappings:
       - containerPort: 6443
         hostPort: 31643
@@ -28,15 +32,19 @@ nodes:
       - containerPort: 32448
         hostPort: 32448
   - role: worker
-    image: kindest/node:v1.34.0
+    image: kindest/node:v1.36.4@sha256:099e049362a1526b2db71494e1947aae99bd16290d7c895f2b7ea312e3cbfaed
     extraMounts:
       - hostPath: /mnt/platform-cluster1  # Host directory to mount
         containerPath: /data              # Mount path inside the KinD node
   - role: worker
-    image: kindest/node:v1.34.0
+    image: kindest/node:v1.36.4@sha256:099e049362a1526b2db71494e1947aae99bd16290d7c895f2b7ea312e3cbfaed
     extraMounts:
       - hostPath: /mnt/platform-cluster2  # Host directory to mount
         containerPath: /data              # Mount path inside the KinD node
+# kindest/node ships containerd 2.x (v1.36.4: containerd 2.3). It still loads
+# this patch, with a warning that `mirrors` is deprecated in favour of
+# `config_path`. Do not add a config_path patch next to it: containerd refuses
+# both together.
 containerdConfigPatches:
   - |-
     [plugins."io.containerd.grpc.v1.cri".registry.mirrors."docker.io"]
