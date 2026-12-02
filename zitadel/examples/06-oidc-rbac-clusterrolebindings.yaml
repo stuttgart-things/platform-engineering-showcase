@@ -1,0 +1,50 @@
+# Source: stuttgart-things/flux infra/oidc-rbac/clusterrolebindings.yaml
+#   (selected per cluster via the infra/platform component oidc-rbac)
+---
+# What the lab-wide ZITADEL roles may do on a cluster. The apiserver
+# (05-apiserver-authentication-config.yaml) maps an ID token of project
+# `kubernetes` to username zitadel:<email> and groups zitadel:<role>.
+# A role is granted in ZITADEL once per lab and applies on every cluster that
+# carries these bindings. The admin-cert kubeconfig stays the break-glass login.
+#
+# Trimmed: the source also binds zitadel:k8s-edit / zitadel:k8s-view to a
+# read-only ClusterRole oidc-cluster-reader (namespaces, nodes, storage
+# classes, CRDs), so `kubectl get nodes` works for them.
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRoleBinding
+metadata:
+  name: oidc-k8s-admin
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: ClusterRole
+  name: cluster-admin
+subjects:
+  - apiGroup: rbac.authorization.k8s.io
+    kind: Group
+    name: zitadel:k8s-admin
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRoleBinding
+metadata:
+  name: oidc-k8s-edit
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: ClusterRole
+  name: edit
+subjects:
+  - apiGroup: rbac.authorization.k8s.io
+    kind: Group
+    name: zitadel:k8s-edit
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRoleBinding
+metadata:
+  name: oidc-k8s-view
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: ClusterRole
+  name: view
+subjects:
+  - apiGroup: rbac.authorization.k8s.io
+    kind: Group
+    name: zitadel:k8s-view
