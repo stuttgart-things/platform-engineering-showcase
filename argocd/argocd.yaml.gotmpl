@@ -1,0 +1,21 @@
+---
+helmDefaults:
+  verify: false
+  wait: true
+  timeout: 600
+  recreatePods: false
+  force: true
+
+# The admin password is never stored in this repo. Generate the bcrypt hash at
+# deploy time and export it (see README.md); helmfile refuses to render
+# without it.
+helmfiles:
+  - path: git::https://github.com/stuttgart-things/helm.git@cicd/argocd.yaml.gotmpl
+    values:
+      # renovate: datasource=helm depName=argo-cd registryUrl=https://argoproj.github.io/argo-helm
+      - version: 10.20.4
+      - serviceType: NodePort
+      - nodePortHttp: 31443
+      - namespace: argocd
+      - adminPassword: {{ requiredEnv "ARGOCD_ADMIN_PASSWORD_HASH" | quote }}
+      - adminPasswordMTime: {{ requiredEnv "ARGOCD_ADMIN_PASSWORD_MTIME" | quote }}
