@@ -18,6 +18,7 @@ S3 (MinIO) backup target. First rollout: cluster **oidc-test1** (LabUL, RKE2 + C
 | [`deployment/`](./deployment) | The manifests that deploy K10 on oidc-test1 (flux source + Kustomizations, MinIO bucket XR, ZITADEL client XR, S3 secret shape, ZITADEL action, NFS CSI + VolumeSnapshotClass) |
 | [`kubernetes-resources-only/`](./kubernetes-resources-only) | **Example:** backup → S3 export → restore of a namespace with Kubernetes resources only (no PVC data) — tested |
 | [`kubernetes-resources-with-pvc-data/`](./kubernetes-resources-with-pvc-data) | **Example:** same with a PVC — CSI snapshot, volume data exported to S3, restored with identical checksum — tested |
+| [`ransomware-immutable-backups/`](./ransomware-immutable-backups) | **Example:** export to an object-locked (WORM) bucket, "attacker" deletes the namespace, in-place restore — tested |
 
 ## ARCHITECTURE
 
@@ -147,6 +148,7 @@ One folder per backup scenario, each self-contained (app, policy, run/restore ac
 |---|---|---|
 | [`kubernetes-resources-only/`](./kubernetes-resources-only) | Namespace with Deployment + ConfigMap, backup + export to S3, side-by-side restore | tested on oidc-test1 (2026-12-01) |
 | [`kubernetes-resources-with-pvc-data/`](./kubernetes-resources-with-pvc-data) | Namespace with PVC (NFS CSI) — CSI snapshot, export **with volume data** to S3, restore from S3, sha256 check | tested on oidc-test1 (2026-12-01) |
+| [`ransomware-immutable-backups/`](./ransomware-immutable-backups) | Immutable Profile `s3-immutable` (object-locked bucket, `protectionPeriod`), namespace deleted, recovery from the RestorePointContent | tested on oidc-test1 (2026-12-03) |
 
 ## VERIFY
 
@@ -183,8 +185,8 @@ curl -sI https://k10.oidc-test1.sthings-vsphere.labul.sva.de/k10/ | grep -i loca
 - Do **not** use `nfs3-csi` for backup demos: its fixed `subDir` puts all PVCs of a cluster into one
   directory (flux catalog issue).
 - The lab NFS share exposes a read-only `.snapshot` directory in every volume. K10 backs it up;
-  restores from S3 can fail on it (`chtimes .snapshot: read-only file system`) -- seen with the
-  immutable profile, under investigation.
+  restores of volume data from the immutable export fail on it (`chtimes .snapshot: read-only
+  file system`). The ransomware example therefore uses Kubernetes resources only.
 - Policies and actions in the example folders are applied by hand for the demo; for production
   they belong in the cluster repo (Policy is declarative, Run/Restore actions are not).
 - Argo CD catalog (`stuttgart-things/argocd infra/k10`) exists but does not yet have the

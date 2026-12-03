@@ -1,0 +1,15 @@
+---
+# In-place restore of the re-created namespace from RestorePoint
+# before-attack (05). kubectl create -f (generateName).
+apiVersion: actions.kio.kasten.io/v1alpha1
+kind: RestoreAction
+metadata:
+  generateName: restore-k10-ransomware-test-
+  namespace: k10-ransomware-test
+spec:
+  subject:
+    apiVersion: apps.kio.kasten.io/v1alpha1
+    kind: RestorePoint
+    name: before-attack
+    namespace: k10-ransomware-test
+  targetNamespace: k10-ransomware-test

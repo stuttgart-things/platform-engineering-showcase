@@ -1,0 +1,63 @@
+---
+# App configuration the "attacker" destroys: a ConfigMap with a marker, a
+# Secret (K10 backs up Secrets too), a Deployment and a Service.
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: app-config
+  namespace: k10-ransomware-test
+data:
+  marker: k10 ransomware test -- original config
+  feature-flags: |
+    checkout=on
+    payments=on
+---
+apiVersion: v1
+kind: Secret
+metadata:
+  name: app-credentials
+  namespace: k10-ransomware-test
+type: Opaque
+stringData:
+  api-token: demo-token-not-a-real-secret # pragma: allowlist secret
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: web
+  namespace: k10-ransomware-test
+  labels:
+    app: web
+spec:
+  replicas: 2
+  selector:
+    matchLabels:
+      app: web
+  template:
+    metadata:
+      labels:
+        app: web
+    spec:
+      containers:
+        - name: web
+          image: nginxinc/nginx-unprivileged:1.27-alpine
+          ports:
+            - containerPort: 8080
+          env:
+            - name: MARKER
+              valueFrom:
+                configMapKeyRef:
+                  name: app-config
+                  key: marker
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: web
+  namespace: k10-ransomware-test
+spec:
+  selector:
+    app: web
+  ports:
+    - port: 80
+      targetPort: 8080

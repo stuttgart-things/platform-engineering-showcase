@@ -1,0 +1,7 @@
+---
+# The "production app" of the ransomware demo. Kubernetes resources only (no
+# PVC) -- works on any storage; see README for why.
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: k10-ransomware-test
