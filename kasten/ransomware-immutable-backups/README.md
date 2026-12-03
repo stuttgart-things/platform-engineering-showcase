@@ -22,6 +22,7 @@ Tested on oidc-test1 on 2026-12-03 (with volume data on `nfs4-local-csi`):
 | `04-runaction.yaml` | Run the policy now |
 | `05-restorepoint-from-content.yaml` | Re-create a RestorePoint from the exported RestorePointContent after the namespace is gone |
 | `06-restoreaction.yaml` | In-place restore from that RestorePoint |
+| `07-lock-demo-pod.yaml` | "Attacker" pod: deletes all object versions with the bucket keys -> WORM error |
 | `kustomization.yaml` | 01–03 |
 
 ## THE IMMUTABLE TARGET
@@ -68,17 +69,36 @@ kubectl delete ns k10-ransomware-test
 kubectl get restorepoints -n k10-ransomware-test       # nothing left
 ```
 
-**Show the lock** (demo step, run with the bucket's own keys — the "stolen credentials"): deleting
-the backup objects in S3 fails.
+**Show the lock** (demo step): a pod with the bucket's own keys — the "stolen credentials" — tries
+to delete every object version. The keys stay in the cluster (`secretKeyRef`).
 
 ```bash
-mc alias set lab https://artifacts.platform.sthings-vsphere.labul.sva.de <access-key> <secret-key>
-mc retention info --recursive lab/k10-oidc-test1-immutable/ | head    # COMPLIANCE/GOVERNANCE + retain-until
-mc rm --recursive --force --versions lab/k10-oidc-test1-immutable/    # → fails: object versions are WORM protected
+kubectl apply -f 07-lock-demo-pod.yaml
+kubectl -n kasten-io wait pod/lock-demo --for=jsonpath='{.status.phase}'=Succeeded --timeout=180s
+kubectl -n kasten-io logs lock-demo
+kubectl -n kasten-io delete pod lock-demo
 ```
 
-(The keys: `kubectl get secret -n kasten-io k10-s3-immutable-secret`. This step was not run in the
-automated test — run it once before the demo.)
+What happens (tested 2026-12-03):
+
+```text
+== objects + lock
+[    NO RETENTION    ]  lab/k10-oidc-test1-immutable/k10/<cluster>/migration/k10-ransomware-test-backup/kopia/_log_…
+== attacker: delete all versions
+Removed `lab/…/migration/repo/<uuid>/s37d7bbce…` (versionId=…).
+mc: <ERROR> Failed to remove `lab` recursively. Object, '…/kopia/kopia.blobcfg (Version ID=…)' is WORM protected and cannot be overwritten
+== still there:
+117
+```
+
+- Kopia's **logs (`_log_*`) and session markers (`s…`) carry no retention** — Kopia removes them
+  itself — so the attacker can delete those. They are not needed for a restore.
+- Everything that holds data (packs, indexes, `kopia.repository`, `kopia.blobcfg`) is **WORM
+  protected**; the delete fails on it.
+- After this attack the restore below still came back `Complete` with the original sha256.
+
+(`mc` locally works the same way: `mc alias set lab <endpoint> <access-key> <secret-key>`, then the
+three commands from the pod.)
 
 ## 3. RECOVERY
 

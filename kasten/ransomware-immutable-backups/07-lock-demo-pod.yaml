@@ -1,0 +1,30 @@
+# Lock demo: the "attacker" holds the bucket keys and tries to delete every
+# object version of the immutable bucket. Keys come from the K10 secret inside
+# the cluster (never printed). minio/mc is no longer on Docker Hub -> Chainguard.
+apiVersion: v1
+kind: Pod
+metadata:
+  name: lock-demo
+  namespace: kasten-io
+spec:
+  restartPolicy: Never
+  containers:
+    - name: mc
+      image: cgr.dev/chainguard/minio-client:latest-dev   # minio/mc is gone from Docker Hub
+      env:
+        - name: AK
+          valueFrom: {secretKeyRef: {name: k10-s3-immutable-secret, key: aws_access_key_id}}
+        - name: SK
+          valueFrom: {secretKeyRef: {name: k10-s3-immutable-secret, key: aws_secret_access_key}}
+      command:
+        - sh
+        - -c
+        - |
+          export MC_CONFIG_DIR=/tmp/.mc
+          export MC_HOST_lab="https://${AK}:${SK}@artifacts.platform.sthings-vsphere.labul.sva.de"
+          echo "== objects + lock"
+          mc --insecure retention info --recursive lab/k10-oidc-test1-immutable/ 2>&1 | head -5
+          echo "== attacker: delete all versions"
+          mc --insecure rm --recursive --force --versions lab/k10-oidc-test1-immutable/ 2>&1 | tail -5
+          echo "== still there:"
+          mc --insecure ls --recursive --versions lab/k10-oidc-test1-immutable/ 2>&1 | wc -l
