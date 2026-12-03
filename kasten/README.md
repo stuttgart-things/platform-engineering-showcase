@@ -175,11 +175,16 @@ curl -sI https://k10.oidc-test1.sthings-vsphere.labul.sva.de/k10/ | grep -i loca
 
 - PVC data needs a CSI driver with **snapshot support** and a VolumeSnapshotClass annotated
   `k10.kasten.io/is-snapshot-class: "true"`. oidc-test1's default `openebs-hostpath` has none;
-  volumes for backup therefore use **NFS CSI** (`nfs3-csi`, class `csi-nfs-snapclass`,
+  volumes for backup therefore use **NFS CSI** (`nfs4-csi`, class `csi-nfs-snapclass`,
   [`deployment/06-nfs-csi-snapshots.yaml`](./deployment/06-nfs-csi-snapshots.yaml)).
   An NFS snapshot is a `.tar.gz` on the same share — fine for a demo; in production prefer a
   block CSI with native snapshots (Longhorn, Ceph RBD, vSphere CSI, cloud disks).
 - PVCs on `openebs-hostpath` are still backed up as Kubernetes resources only (no data).
+- Do **not** use `nfs3-csi` for backup demos: its fixed `subDir` puts all PVCs of a cluster into one
+  directory (flux catalog issue).
+- The lab NFS share exposes a read-only `.snapshot` directory in every volume. K10 backs it up;
+  restores from S3 can fail on it (`chtimes .snapshot: read-only file system`) -- seen with the
+  immutable profile, under investigation.
 - Policies and actions in the example folders are applied by hand for the demo; for production
   they belong in the cluster repo (Policy is declarative, Run/Restore actions are not).
 - Argo CD catalog (`stuttgart-things/argocd infra/k10`) exists but does not yet have the
