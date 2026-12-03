@@ -1,0 +1,36 @@
+---
+# Daily backup of k10-ransomware-test, exported to the IMMUTABLE Location
+# Profile `s3-immutable`: bucket with S3 object lock,
+# Profile with protectionPeriod 24h. Every exported object gets an S3
+# retain-until date (24h + K10's buffer of up to 20 days) -- until then
+# nobody can delete or overwrite it: not K10, not a MinIO admin, not an
+# attacker holding the bucket keys.
+#
+# K10 adds exportParameters.migrationToken and receiveString itself on
+# creation -- do not put them into git.
+apiVersion: config.kio.kasten.io/v1alpha1
+kind: Policy
+metadata:
+  name: k10-ransomware-test-backup
+  namespace: kasten-io
+spec:
+  comment: Ransomware demo -- export to the immutable Profile s3-immutable
+  frequency: '@daily'
+  retention:
+    daily: 3
+  actions:
+    - action: backup
+    - action: export
+      exportParameters:
+        frequency: '@daily'
+        profile:
+          name: s3-immutable
+          namespace: kasten-io
+        exportData:
+          enabled: true
+  selector:
+    matchExpressions:
+      - key: k10.kasten.io/appNamespace
+        operator: In
+        values:
+          - k10-ransomware-test

@@ -1,0 +1,133 @@
+---
+# App the "attacker" destroys: a ConfigMap with a marker, a Secret (K10 backs
+# up Secrets too), a Deployment + Service, and a PVC with data (on
+# nfs4-local-csi: an NFS export without the Data Domain .snapshot dir).
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: app-config
+  namespace: k10-ransomware-test
+data:
+  marker: k10 ransomware test -- original config
+  feature-flags: |
+    checkout=on
+    payments=on
+---
+apiVersion: v1
+kind: Secret
+metadata:
+  name: app-credentials
+  namespace: k10-ransomware-test
+type: Opaque
+stringData:
+  api-token: demo-token-not-a-real-secret # pragma: allowlist secret
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: web
+  namespace: k10-ransomware-test
+  labels:
+    app: web
+spec:
+  replicas: 2
+  selector:
+    matchLabels:
+      app: web
+  template:
+    metadata:
+      labels:
+        app: web
+    spec:
+      containers:
+        - name: web
+          image: nginxinc/nginx-unprivileged:1.27-alpine
+          ports:
+            - containerPort: 8080
+          env:
+            - name: MARKER
+              valueFrom:
+                configMapKeyRef:
+                  name: app-config
+                  key: marker
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: web
+  namespace: k10-ransomware-test
+spec:
+  selector:
+    app: web
+  ports:
+    - port: 80
+      targetPort: 8080
+---
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: data
+  namespace: k10-ransomware-test
+spec:
+  accessModes:
+    - ReadWriteOnce
+  storageClassName: nfs4-local-csi
+  resources:
+    requests:
+      storage: 1Gi
+---
+# Writes 10 MiB of "business data" ONCE (only on an empty volume) plus its
+# sha256 -- after the restore the same checksum and created-at prove the data
+# came back from the immutable export.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: writer
+  namespace: k10-ransomware-test
+  labels:
+    app: writer
+spec:
+  replicas: 1
+  strategy:
+    type: Recreate
+  selector:
+    matchLabels:
+      app: writer
+  template:
+    metadata:
+      labels:
+        app: writer
+    spec:
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 65534
+        runAsGroup: 65534
+        fsGroup: 65534
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+        - name: writer
+          image: busybox:1.36
+          command:
+            - sh
+            - -c
+            - |
+              if [ ! -f /data/created-at.txt ]; then
+                date -u +%FT%TZ > /data/created-at.txt
+                head -c 10485760 /dev/urandom > /data/customers.db
+                sha256sum /data/customers.db > /data/customers.sha256
+              fi
+              cat /data/created-at.txt /data/customers.sha256
+              exec sleep infinity
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop:
+                - ALL
+          volumeMounts:
+            - name: data
+              mountPath: /data
+      volumes:
+        - name: data
+          persistentVolumeClaim:
+            claimName: data

@@ -2,18 +2,18 @@
 
 Backup → export to S3 → restore of a namespace with a **PersistentVolumeClaim holding real
 data**. K10 takes a CSI snapshot of the volume, exports the snapshot content to S3 (Kopia,
-deduplicated + encrypted) and restores it into a new PVC. Tested on oidc-test1 on 2026-12-01:
+deduplicated + encrypted) and restores it into a new PVC. Tested on oidc-test1 (first run 2026-12-01 on `nfs3-csi` was invalid -- shared directory, see below; re-tested on `nfs4-csi` 2026-12-03):
 
 | Step | Result |
 |---|---|
 | Backup | `Complete` — VolumeSnapshot via class `csi-nfs-snapclass` |
 | Export | `Complete` — export mode `Filesystem`, export type `portableAppData`, new `kopia-volumedata-repository-…` in the bucket |
-| Restore (from the **exported** restore point) | `Complete` in ~30 s — new PVC in `k10-pvc-test-restore`, sha256 identical, original timestamp |
+| Restore (from the **exported** restore point) | `Complete` — new PVC on its **own** PV in `k10-pvc-test-restore`, sha256 identical, original timestamp |
 
 | File | What |
 |---|---|
 | `01-namespace.yaml` | Namespace `k10-pvc-test` |
-| `02-workload.yaml` | PVC `data` (1Gi, `nfs3-csi`) + Deployment `writer` that writes 10 MiB random data + sha256 **once** |
+| `02-workload.yaml` | PVC `data` (1Gi, `nfs4-csi`) + Deployment `writer` that writes 10 MiB random data + sha256 **once** |
 | `03-policy.yaml` | Policy `k10-pvc-test-backup`: daily backup (CSI snapshot), keep 3, export **with data** to Profile `s3` |
 | `04-runaction.yaml` | Run the policy now |
 | `05-restoreaction.yaml` | Restore the exported restore point into `k10-pvc-test-restore` |
@@ -30,9 +30,13 @@ snapshot support. On oidc-test1 that is **NFS CSI** from the flux catalog:
 | `nfs-csi-snapshot-class` | `infra/nfs-csi/snapshot-class` (`dependsOn: nfs-csi`) | VolumeSnapshotClass `csi-nfs-snapclass` with `k10.kasten.io/is-snapshot-class: "true"` |
 
 ```bash
-kubectl get sc nfs3-csi
+kubectl get sc nfs4-csi
 kubectl get volumesnapshotclass csi-nfs-snapclass -o jsonpath='{.metadata.annotations}'
 ```
+
+Use **`nfs4-csi`**, not `nfs3-csi`: the catalog gives `nfs3-csi` a fixed `subDir` (the cluster
+name), so every `nfs3-csi` PVC of a cluster shares **one** directory -- a restore would land in the
+source's own directory. `nfs4-csi` creates one directory per PV.
 
 Any snapshot-capable CSI works the same way (Longhorn, Ceph RBD, vSphere CSI, cloud disks):
 StorageClass for the PVC + VolumeSnapshotClass for the same driver, annotated for K10.
@@ -43,9 +47,9 @@ StorageClass for the PVC + VolumeSnapshotClass for the same driver, annotated fo
 kubectl apply -k .
 kubectl -n k10-pvc-test rollout status deploy/writer
 kubectl -n k10-pvc-test logs deploy/writer
-# 2026-12-01T17:28:26Z
+# 2026-12-03T08:20:34Z
 # k10 pvc backup test
-# c58a22e5…c19e69c  /data/random.bin      <- remember this checksum
+# c00cb9d4…d116ff6  /data/random.bin      <- remember this checksum
 ```
 
 ## 2. RUN ONCE

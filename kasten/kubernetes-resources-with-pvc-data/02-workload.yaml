@@ -1,5 +1,7 @@
 ---
-# Volume on NFS CSI (snapshot-capable via VolumeSnapshotClass
+# Volume on NFS CSI, StorageClass nfs4-csi: one directory per PV. (NOT
+# nfs3-csi: the catalog gives it a fixed subDir, so every nfs3-csi PVC of a
+# cluster shares ONE directory.) Snapshot-capable via VolumeSnapshotClass
 # csi-nfs-snapclass, annotated k10.kasten.io/is-snapshot-class).
 apiVersion: v1
 kind: PersistentVolumeClaim
@@ -9,7 +11,7 @@ metadata:
 spec:
   accessModes:
     - ReadWriteOnce
-  storageClassName: nfs3-csi
+  storageClassName: nfs4-csi
   resources:
     requests:
       storage: 1Gi

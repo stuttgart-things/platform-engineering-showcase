@@ -1,0 +1,17 @@
+---
+# After the attack the namespace -- and with it every RestorePoint in it -- is
+# gone. The exported RestorePointContent (cluster-scoped, data locked in the
+# immutable bucket) survives. This re-creates a RestorePoint from it in the
+# re-created namespace:
+#   export RESTORE_POINT_CONTENT=$(kubectl get restorepointcontents \
+#     -l k10.kasten.io/appName=k10-ransomware-test,k10.kasten.io/exportProfile=s3-immutable \
+#     --sort-by=.metadata.creationTimestamp -o jsonpath='{.items[-1].metadata.name}')
+#   envsubst < 05-restorepoint-from-content.yaml | kubectl create -f -
+apiVersion: apps.kio.kasten.io/v1alpha1
+kind: RestorePoint
+metadata:
+  name: before-attack
+  namespace: k10-ransomware-test
+spec:
+  restorePointContentRef:
+    name: ${RESTORE_POINT_CONTENT}
