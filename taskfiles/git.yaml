@@ -10,7 +10,7 @@ tasks:
   run-validation-stage:
     desc: Lint/validate multiple technologies (non-interactive, for calling from other taskfiles)
     vars:
-      MODULE: '{{.MODULE | default "github.com/stuttgart-things/blueprints/repository-linting@v3.12.4"}}'
+      MODULE: '{{.MODULE | default "github.com/stuttgart-things/blueprints/repository-linting@v3.12.5"}}'
       FUNCTION: '{{.FUNCTION | default "validate-multiple-technologies"}}'
       SRC: '{{.SRC | default .USER_WORKING_DIR}}'
       EXPORT_PATH: '{{.EXPORT_PATH | default "/tmp/all-findings.txt"}}'
@@ -26,7 +26,7 @@ tasks:
     vars:
       MODULE:
         sh: |
-          gum input --placeholder "Module" --value "github.com/stuttgart-things/blueprints/repository-linting@v3.12.4"
+          gum input --placeholder "Module" --value "github.com/stuttgart-things/blueprints/repository-linting@v3.12.5"
       FUNCTION:
         sh: |
           gum input --placeholder "Function name" --value "validate-multiple-technologies"
@@ -86,7 +86,7 @@ tasks:
     desc: Create github issue
     cmds:
       - |
-        dagger call -m github.com/stuttgart-things/blueprints/repository-linting@v3.12.4 \
+        dagger call -m github.com/stuttgart-things/blueprints/repository-linting@v3.12.5 \
         create-issue \
         --repository $(gum input --header="REPOSITORY" --value "stuttgart-things/") \
         --token env:GITHUB_TOKEN \
