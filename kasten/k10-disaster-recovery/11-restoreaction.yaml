@@ -1,0 +1,17 @@
+---
+# Proof after the recovery: restore the app from the pre-disaster restore point
+# (10), side by side into k10-dr-test-restore. The action must live in the
+# target namespace. kubectl create -f (generateName).
+#   kubectl create namespace k10-dr-test-restore
+apiVersion: actions.kio.kasten.io/v1alpha1
+kind: RestoreAction
+metadata:
+  generateName: restore-k10-dr-test-
+  namespace: k10-dr-test-restore
+spec:
+  subject:
+    apiVersion: apps.kio.kasten.io/v1alpha1
+    kind: RestorePoint
+    name: before-disaster
+    namespace: k10-dr-test
+  targetNamespace: k10-dr-test-restore

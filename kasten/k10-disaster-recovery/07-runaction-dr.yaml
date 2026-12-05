@@ -1,0 +1,14 @@
+---
+# Run the K10 DR policy now (after the app backup, so the DR backup knows its
+# restore point). kubectl create -f (generateName).
+apiVersion: actions.kio.kasten.io/v1alpha1
+kind: RunAction
+metadata:
+  generateName: run-k10-disaster-recovery-
+  namespace: kasten-io
+spec:
+  subject:
+    apiVersion: config.kio.kasten.io/v1alpha1
+    kind: Policy
+    name: k10-disaster-recovery-policy
+    namespace: kasten-io

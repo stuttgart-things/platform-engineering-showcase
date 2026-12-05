@@ -1,0 +1,8 @@
+---
+# The app that must survive the loss of K10 itself: K10 and its catalog are
+# deleted, the app keeps running. After K10 is recovered from S3, its policy,
+# restore points and the exported data are back.
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: k10-dr-test

@@ -1,0 +1,15 @@
+---
+# Recover K10's catalog/config from the latest DR restore point in the profile.
+# Needs: fresh K10 in kasten-io, k10-dr-secret with the SAME passphrase, the
+# Profile s3-immutable (here re-created by Flux). Delete every KastenDRReview
+# first: the restore creates its own (kasten-dr-review-bff) and fails if it exists.
+#   envsubst < 09-kdrrestore.yaml | kubectl create -f -
+apiVersion: dr.kio.kasten.io/v1alpha1
+kind: KastenDRRestore
+metadata:
+  name: k10-dr-restore
+  namespace: kasten-io
+spec:
+  sourceClusterInfo:
+    profileName: s3-immutable
+    sourceClusterID: ${SOURCE_CLUSTER_ID}

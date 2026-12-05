@@ -1,0 +1,32 @@
+---
+# Daily backup of k10-dr-test, exported with volume data to Profile `s3`.
+# This policy and its restore points are what K10 DR has to bring back.
+#
+# K10 adds exportParameters.migrationToken and receiveString itself on
+# creation -- do not put them into git.
+apiVersion: config.kio.kasten.io/v1alpha1
+kind: Policy
+metadata:
+  name: k10-dr-test-backup
+  namespace: kasten-io
+spec:
+  comment: K10 DR demo -- app policy that must survive the loss of K10
+  frequency: '@daily'
+  retention:
+    daily: 3
+  actions:
+    - action: backup
+    - action: export
+      exportParameters:
+        frequency: '@daily'
+        profile:
+          name: s3
+          namespace: kasten-io
+        exportData:
+          enabled: true
+  selector:
+    matchExpressions:
+      - key: k10.kasten.io/appNamespace
+        operator: In
+        values:
+          - k10-dr-test

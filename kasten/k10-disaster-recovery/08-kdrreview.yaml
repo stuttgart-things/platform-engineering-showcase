@@ -1,0 +1,13 @@
+---
+# Optional: list the K10 DR restore points found in the profile.
+#   export SOURCE_CLUSTER_ID=<uid of namespace default on the source cluster>
+#   envsubst < 08-kdrreview.yaml | kubectl create -f -
+apiVersion: dr.kio.kasten.io/v1alpha1
+kind: KastenDRReview
+metadata:
+  name: k10-dr-review
+  namespace: kasten-io
+spec:
+  sourceClusterInfo:
+    profileName: s3-immutable
+    sourceClusterID: ${SOURCE_CLUSTER_ID}

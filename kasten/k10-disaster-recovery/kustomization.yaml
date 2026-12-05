@@ -1,0 +1,10 @@
+---
+# The declarative part (app + app policy + DR policy). The passphrase secret,
+# Run actions and DR review/restore are created imperatively -- see README.md.
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+resources:
+  - 01-namespace.yaml
+  - 02-workload.yaml
+  - 03-policy.yaml
+  - 05-dr-policy.yaml
