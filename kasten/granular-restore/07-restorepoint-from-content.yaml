@@ -1,0 +1,19 @@
+---
+# Demo 3 -- after an accidental `kubectl delete ns`: the RestorePoints are
+# gone with the namespace, the exported RestorePointContent (cluster-scoped)
+# is not. This re-creates a RestorePoint from it in the re-created namespace.
+# (The docs list RestoreAction.spec.restorePointContentName for this; K10
+# 9.0.12 rejects it as an unknown field.)
+#   kubectl create namespace k10-granular-test
+#   export RESTORE_POINT_CONTENT=$(kubectl get restorepointcontents \
+#     -l k10.kasten.io/appName=k10-granular-test,k10.kasten.io/exportProfile=s3 \
+#     --sort-by=.metadata.creationTimestamp -o jsonpath='{.items[-1].metadata.name}')
+#   envsubst < 07-restorepoint-from-content.yaml | kubectl create -f -
+apiVersion: apps.kio.kasten.io/v1alpha1
+kind: RestorePoint
+metadata:
+  name: before-delete
+  namespace: k10-granular-test
+spec:
+  restorePointContentRef:
+    name: ${RESTORE_POINT_CONTENT}
