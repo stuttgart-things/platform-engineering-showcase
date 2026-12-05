@@ -1,0 +1,22 @@
+---
+# Demo 2 -- only the PVC: the volume content comes back from the restore
+# point; ConfigMap, Secret and Deployments stay as they are.
+#   envsubst < 06-restore-pvc-only.yaml | kubectl create -f -
+apiVersion: actions.kio.kasten.io/v1alpha1
+kind: RestoreAction
+metadata:
+  generateName: restore-pvc-
+  namespace: k10-granular-test
+spec:
+  subject:
+    apiVersion: apps.kio.kasten.io/v1alpha1
+    kind: RestorePoint
+    name: ${RESTORE_POINT}
+    namespace: k10-granular-test
+  targetNamespace: k10-granular-test
+  overwriteExisting: true
+  filters:
+    includeResources:
+      - version: v1
+        resource: persistentvolumeclaims
+        name: data

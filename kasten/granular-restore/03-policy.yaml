@@ -1,0 +1,32 @@
+---
+# Daily backup of k10-granular-test, exported with volume data to Profile
+# `s3`. The export is what survives an accidental `kubectl delete ns`.
+#
+# K10 adds exportParameters.migrationToken and receiveString itself on
+# creation -- do not put them into git.
+apiVersion: config.kio.kasten.io/v1alpha1
+kind: Policy
+metadata:
+  name: k10-granular-test-backup
+  namespace: kasten-io
+spec:
+  comment: Granular restore demo
+  frequency: '@daily'
+  retention:
+    daily: 3
+  actions:
+    - action: backup
+    - action: export
+      exportParameters:
+        frequency: '@daily'
+        profile:
+          name: s3
+          namespace: kasten-io
+        exportData:
+          enabled: true
+  selector:
+    matchExpressions:
+      - key: k10.kasten.io/appNamespace
+        operator: In
+        values:
+          - k10-granular-test

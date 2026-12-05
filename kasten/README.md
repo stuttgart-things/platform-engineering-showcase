@@ -20,6 +20,7 @@ S3 (MinIO) backup target. First rollout: cluster **oidc-test1** (LabUL, RKE2 + C
 | [`kubernetes-resources-with-pvc-data/`](./kubernetes-resources-with-pvc-data) | **Example:** same with a PVC — CSI snapshot, volume data exported to S3, restored with identical checksum — tested |
 | [`ransomware-immutable-backups/`](./ransomware-immutable-backups) | **Example:** export to an object-locked (WORM) bucket, "attacker" encrypts data + config and deletes the namespace, in-place restore incl. PVC data — tested |
 | [`k10-disaster-recovery/`](./k10-disaster-recovery) | **Example:** K10 itself is lost — `kasten-io` deleted, Flux re-installs K10, K10 DR restores policies + restore points from the immutable bucket, app restored with identical checksum — tested |
+| [`granular-restore/`](./granular-restore) | **Example:** restore only a ConfigMap, only a PVC (with data), and the whole namespace after `kubectl delete ns` — tested |
 
 ## ARCHITECTURE
 
@@ -151,6 +152,7 @@ One folder per backup scenario, each self-contained (app, policy, run/restore ac
 | [`kubernetes-resources-with-pvc-data/`](./kubernetes-resources-with-pvc-data) | Namespace with PVC (NFS CSI) — CSI snapshot, export **with volume data** to S3, restore from S3, sha256 check | tested on oidc-test1 (2026-12-01) |
 | [`ransomware-immutable-backups/`](./ransomware-immutable-backups) | Immutable Profile `s3-immutable` (object-locked bucket, `protectionPeriod`), data + config "encrypted", namespace deleted, recovery incl. volume data (sha256 checked) from the RestorePointContent | tested on oidc-test1 (2026-12-03) |
 | [`k10-disaster-recovery/`](./k10-disaster-recovery) | K10 DR policy (Quick DR, no catalog snapshot) to `s3-immutable`, `kasten-io` deleted, GitOps re-install, `KastenDRRestore`, app restored from a pre-disaster restore point (sha256 checked) | tested on oidc-test1 (2026-12-05) |
+| [`granular-restore/`](./granular-restore) | Restore filters (`includeResources` + `overwriteExisting`): only ConfigMap `app-config`, only PVC `data` (sha256 checked), in-place restore after `kubectl delete ns` | tested on oidc-test1 (2026-12-05) |
 
 ## VERIFY
 

@@ -1,0 +1,16 @@
+---
+# Demo 3 -- full in-place restore of the deleted namespace from RestorePoint
+# before-delete (07): Deployments, Service, ConfigMap, Secret, PVC + data.
+# kubectl create -f (generateName).
+apiVersion: actions.kio.kasten.io/v1alpha1
+kind: RestoreAction
+metadata:
+  generateName: restore-namespace-
+  namespace: k10-granular-test
+spec:
+  subject:
+    apiVersion: apps.kio.kasten.io/v1alpha1
+    kind: RestorePoint
+    name: before-delete
+    namespace: k10-granular-test
+  targetNamespace: k10-granular-test

@@ -1,0 +1,23 @@
+---
+# Demo 1 -- only the ConfigMap: in place, overwrite the broken one, touch
+# nothing else (volume data written after the backup stays).
+#   export RESTORE_POINT=<name from: kubectl get restorepoints -n k10-granular-test>
+#   envsubst < 05-restore-configmap-only.yaml | kubectl create -f -
+apiVersion: actions.kio.kasten.io/v1alpha1
+kind: RestoreAction
+metadata:
+  generateName: restore-configmap-
+  namespace: k10-granular-test
+spec:
+  subject:
+    apiVersion: apps.kio.kasten.io/v1alpha1
+    kind: RestorePoint
+    name: ${RESTORE_POINT}
+    namespace: k10-granular-test
+  targetNamespace: k10-granular-test
+  overwriteExisting: true
+  filters:
+    includeResources:
+      - version: v1
+        resource: configmaps
+        name: app-config

@@ -1,0 +1,8 @@
+---
+# App for the granular restore demo: single resources come back from a
+# restore point -- only a ConfigMap, only a PVC -- and the whole namespace after
+# an accidental `kubectl delete ns`.
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: k10-granular-test
