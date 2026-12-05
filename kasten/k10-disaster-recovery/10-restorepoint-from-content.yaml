@@ -1,0 +1,16 @@
+---
+# After the KDR restore the exported RestorePointContent from BEFORE the
+# disaster is back (cluster-scoped, state Unbound) -- but not the namespaced
+# RestorePoint. This binds it again:
+#   export RESTORE_POINT_CONTENT=$(kubectl get restorepointcontents \
+#     -l k10.kasten.io/appName=k10-dr-test \
+#     --sort-by=.metadata.creationTimestamp -o jsonpath='{.items[-1].metadata.name}')
+#   envsubst < 10-restorepoint-from-content.yaml | kubectl create -f -
+apiVersion: apps.kio.kasten.io/v1alpha1
+kind: RestorePoint
+metadata:
+  name: before-disaster
+  namespace: k10-dr-test
+spec:
+  restorePointContentRef:
+    name: ${RESTORE_POINT_CONTENT}

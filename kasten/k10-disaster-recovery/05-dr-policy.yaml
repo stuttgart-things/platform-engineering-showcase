@@ -1,0 +1,39 @@
+---
+# K10 Disaster Recovery policy (Quick DR, mode "No Catalog Snapshot"): backs up
+# K10's own configuration -- policies, profiles, blueprints, transform sets,
+# restore points / actions -- encrypted with k10-dr-secret, to the IMMUTABLE
+# Profile s3-immutable (strongly recommended by Kasten: an attacker who owns
+# the cluster cannot delete the DR backup either).
+#
+# Why no catalog snapshot: "Local Catalog Snapshot" (the UI default) snapshots
+# the catalog PVC; on oidc-test1 it is on openebs-hostpath (no CSI snapshots),
+# and a local snapshot dies with the namespace anyway.
+#
+# Name is fixed; the UI (Setup Kasten DR) creates the same object.
+apiVersion: config.kio.kasten.io/v1alpha1
+kind: Policy
+metadata:
+  name: k10-disaster-recovery-policy
+  namespace: kasten-io
+spec:
+  frequency: '@hourly'
+  retention:
+    hourly: 4
+    daily: 1
+    weekly: 1
+    monthly: 1
+    yearly: 1
+  actions:
+    - action: backup
+      backupParameters:
+        filters: {}
+        profile:
+          name: s3-immutable
+          namespace: kasten-io
+  selector:
+    matchExpressions:
+      - key: k10.kasten.io/appNamespace
+        operator: In
+        values:
+          - kasten-io
+  kdrSnapshotConfiguration: {}

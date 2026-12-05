@@ -1,0 +1,77 @@
+---
+# ConfigMap with a marker + a PVC with 10 MiB of data (nfs4-local-csi, see
+# ../ransomware-immutable-backups/README.md for why not nfs4-csi).
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: app-config
+  namespace: k10-dr-test
+data:
+  marker: k10 dr test -- original config
+---
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: data
+  namespace: k10-dr-test
+spec:
+  accessModes:
+    - ReadWriteOnce
+  storageClassName: nfs4-local-csi
+  resources:
+    requests:
+      storage: 1Gi
+---
+# Writes 10 MiB ONCE (only on an empty volume) plus its sha256.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: writer
+  namespace: k10-dr-test
+  labels:
+    app: writer
+spec:
+  replicas: 1
+  strategy:
+    type: Recreate
+  selector:
+    matchLabels:
+      app: writer
+  template:
+    metadata:
+      labels:
+        app: writer
+    spec:
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 65534
+        runAsGroup: 65534
+        fsGroup: 65534
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+        - name: writer
+          image: busybox:1.36
+          command:
+            - sh
+            - -c
+            - |
+              if [ ! -f /data/created-at.txt ]; then
+                date -u +%FT%TZ > /data/created-at.txt
+                head -c 10485760 /dev/urandom > /data/customers.db
+                sha256sum /data/customers.db > /data/customers.sha256
+              fi
+              cat /data/created-at.txt /data/customers.sha256
+              exec sleep infinity
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop:
+                - ALL
+          volumeMounts:
+            - name: data
+              mountPath: /data
+      volumes:
+        - name: data
+          persistentVolumeClaim:
+            claimName: data
