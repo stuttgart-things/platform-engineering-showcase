@@ -181,4 +181,4 @@ tasks:
 
 
 
-#dagger call -m github.com/stuttgart-things/blueprints/vm@v3.12.4 bake-local-by-profile --src ./ --profile execution.yaml --vault-secret-id env:VAULT_SECRET_ID --vault-role-id env:VAULT_ROLE_ID --ansible-user env:ANSIBLE_USER --ansible-password env:ANSIBLE_PASSWORD --progress plain -vv export --path ./
+#dagger call -m github.com/stuttgart-things/blueprints/vm@v3.12.5 bake-local-by-profile --src ./ --profile execution.yaml --vault-secret-id env:VAULT_SECRET_ID --vault-role-id env:VAULT_ROLE_ID --ansible-user env:ANSIBLE_USER --ansible-password env:ANSIBLE_PASSWORD --progress plain -vv export --path ./
