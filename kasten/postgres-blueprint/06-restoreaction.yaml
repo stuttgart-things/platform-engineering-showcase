@@ -1,0 +1,18 @@
+---
+# In-place restore of a restore point into k10-pg-test. K10 restores the
+# Kubernetes resources and then runs the Blueprint's restore action
+# (kando pull | psql).
+#   export RESTORE_POINT=...   # see README.md
+#   envsubst < 06-restoreaction.yaml | kubectl create -f -
+apiVersion: actions.kio.kasten.io/v1alpha1
+kind: RestoreAction
+metadata:
+  generateName: restore-k10-pg-test-
+  namespace: k10-pg-test
+spec:
+  subject:
+    apiVersion: apps.kio.kasten.io/v1alpha1
+    kind: RestorePoint
+    name: ${RESTORE_POINT}
+    namespace: k10-pg-test
+  targetNamespace: k10-pg-test

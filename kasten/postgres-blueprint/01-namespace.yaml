@@ -1,0 +1,6 @@
+---
+# The application to protect: a PostgreSQL database.
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: k10-pg-test

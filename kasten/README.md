@@ -21,6 +21,7 @@ S3 (MinIO) backup target. First rollout: cluster **oidc-test1** (LabUL, RKE2 + C
 | [`ransomware-immutable-backups/`](./ransomware-immutable-backups) | **Example:** export to an object-locked (WORM) bucket, "attacker" encrypts data + config and deletes the namespace, in-place restore incl. PVC data — tested |
 | [`k10-disaster-recovery/`](./k10-disaster-recovery) | **Example:** K10 itself is lost — `kasten-io` deleted, Flux re-installs K10, K10 DR restores policies + restore points from the immutable bucket, app restored with identical checksum — tested |
 | [`granular-restore/`](./granular-restore) | **Example:** restore only a ConfigMap, only a PVC (with data), and the whole namespace after `kubectl delete ns` — tested |
+| [`postgres-blueprint/`](./postgres-blueprint) | **Example:** application-consistent PostgreSQL backup with a Kanister Blueprint (`pg_dumpall` → S3, `psql` on restore) — `DROP TABLE` and `kubectl delete ns` restored; K10 version of the Velero example in `stuttgart-things/docs` — tested |
 
 ## ARCHITECTURE
 

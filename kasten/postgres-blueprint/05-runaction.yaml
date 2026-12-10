@@ -1,0 +1,13 @@
+---
+# "Run once" -- triggers the policy now. kubectl create -f (generateName).
+apiVersion: actions.kio.kasten.io/v1alpha1
+kind: RunAction
+metadata:
+  generateName: run-k10-pg-test-backup-
+  namespace: kasten-io
+spec:
+  subject:
+    apiVersion: config.kio.kasten.io/v1alpha1
+    kind: Policy
+    name: k10-pg-test-backup
+    namespace: kasten-io

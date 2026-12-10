@@ -1,0 +1,91 @@
+---
+# Plain PostgreSQL 17 (official image) as a StatefulSet on nfs4-csi.
+# The password Secret `pg-demo` is NOT in git -- create it first (README step 1).
+#
+# The annotation kanister.kasten.io/blueprint tells K10 to run the Blueprint
+# `postgres-logical-bp` (03-blueprint.yaml) for this StatefulSet: backup =
+# pg_dumpall, restore = psql. The Blueprint finds Service and Secret by the
+# StatefulSet's name, so all three are called pg-demo.
+apiVersion: v1
+kind: Service
+metadata:
+  name: pg-demo
+  namespace: k10-pg-test
+  labels:
+    app: pg-demo
+spec:
+  selector:
+    app: pg-demo
+  ports:
+    - name: postgres
+      port: 5432
+---
+apiVersion: apps/v1
+kind: StatefulSet
+metadata:
+  name: pg-demo
+  namespace: k10-pg-test
+  labels:
+    app: pg-demo
+  annotations:
+    kanister.kasten.io/blueprint: postgres-logical-bp
+spec:
+  serviceName: pg-demo
+  replicas: 1
+  selector:
+    matchLabels:
+      app: pg-demo
+  template:
+    metadata:
+      labels:
+        app: pg-demo
+    spec:
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 999
+        runAsGroup: 999
+        fsGroup: 999
+        seccompProfile:
+          type: RuntimeDefault
+        # oidc-test1 (Ubuntu node, RKE2 containerd): the default AppArmor profile
+        # cri-containerd.apparmor.d denies signals between the postgres processes
+        # (dmesg: apparmor="DENIED" operation="signal" peer="...//&unconfined"),
+        # Postgres then hangs "in recovery mode". Drop this on nodes without it.
+        appArmorProfile:
+          type: Unconfined
+      containers:
+        - name: postgres
+          image: postgres:17-bookworm
+          env:
+            - name: POSTGRES_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: pg-demo
+                  key: postgres-password
+            - name: PGDATA
+              value: /var/lib/postgresql/data/pgdata
+          ports:
+            - name: postgres
+              containerPort: 5432
+          readinessProbe:
+            exec:
+              command: ["pg_isready", "-U", "postgres"]
+            periodSeconds: 5
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop:
+                - ALL
+          volumeMounts:
+            - name: data
+              mountPath: /var/lib/postgresql/data
+  volumeClaimTemplates:
+    - metadata:
+        name: data
+      spec:
+        accessModes:
+          - ReadWriteOnce
+        storageClassName: nfs4-csi
+        resources:
+          requests:
+            storage: 1Gi

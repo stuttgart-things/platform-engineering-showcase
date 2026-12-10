@@ -1,0 +1,39 @@
+---
+# Daily backup of namespace k10-pg-test, keep 3, export to Location Profile s3.
+#
+# backupParameters.profile is the "Location Profile for Kanister actions": the
+# Blueprint's kando pushes the dump THERE ({{ .Profile }}). Without it the
+# Blueprint phase fails.
+#
+# K10 adds exportParameters.migrationToken and receiveString itself on
+# creation -- do not put them into git.
+apiVersion: config.kio.kasten.io/v1alpha1
+kind: Policy
+metadata:
+  name: k10-pg-test-backup
+  namespace: kasten-io
+spec:
+  comment: Logical PostgreSQL backup (Kanister Blueprint) of namespace k10-pg-test
+  frequency: '@daily'
+  retention:
+    daily: 3
+  actions:
+    - action: backup
+      backupParameters:
+        profile:
+          name: s3
+          namespace: kasten-io
+    - action: export
+      exportParameters:
+        frequency: '@daily'
+        profile:
+          name: s3
+          namespace: kasten-io
+        exportData:
+          enabled: true
+  selector:
+    matchExpressions:
+      - key: k10.kasten.io/appNamespace
+        operator: In
+        values:
+          - k10-pg-test
