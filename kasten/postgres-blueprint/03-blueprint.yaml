@@ -1,0 +1,122 @@
+---
+# Logical (application-consistent) PostgreSQL backup with Kanister, adapted from
+# the K10 9.0.12 docs ("Logical PostgreSQL Backup"):
+#   backup  -- pg_dumpall --clean  -> kando location push  -> Location Profile (S3, Kopia)
+#   restore -- kando location pull -> psql
+#   delete  -- kando location delete (when K10 retires the restore point)
+# MultiContainerRun: one container runs the Postgres client, the other kando;
+# they talk through a FIFO, so the dump is streamed and never lands on a disk.
+#
+# Changes to the docs version: Service + Secret are found via the StatefulSet
+# name (not the Bitnami labels), the Secret is read once per action, and the
+# kanister-tools image defaults to the one K10 passes in (.Options.kanisterImage).
+#
+# The Velero equivalent: pre-backup hook pg_dump to an emptyDir + Restic, post-
+# restore hook pg_restore (stuttgart-things/docs velero.md).
+apiVersion: cr.kanister.io/v1alpha1
+kind: Blueprint
+metadata:
+  name: postgres-logical-bp
+  namespace: kasten-io
+actions:
+  backup:
+    kind: StatefulSet
+    outputArtifacts:
+      pgBackup:
+        # kopia snapshot ID of the dump, needed by restore + delete
+        kopiaSnapshot: "{{ .Phases.pgDump.Output.kopiaOutput }}"
+    phases:
+      - func: MultiContainerRun
+        name: pgDump
+        objects:
+          pgSecret:
+            kind: Secret
+            name: "{{ .StatefulSet.Name }}"
+            namespace: "{{ .StatefulSet.Namespace }}"
+        args:
+          namespace: "{{ .StatefulSet.Namespace }}"
+          sharedVolumeMedium: Memory
+          initImage: '{{if index .Options "kanisterImage" }} {{- .Options.kanisterImage -}} {{else -}} ghcr.io/kanisterio/kanister-tools:0.120.0 {{- end}}'
+          initCommand: ["bash", "-o", "errexit", "-o", "pipefail", "-c", "mkfifo /tmp/data; chmod 666 /tmp/data"]
+          backgroundImage: postgres:17-bookworm
+          backgroundCommand:
+            - bash
+            - -o
+            - errexit
+            - -o
+            - pipefail
+            - -c
+            - |
+              export PGHOST='{{ .StatefulSet.Name }}.{{ .StatefulSet.Namespace }}.svc.cluster.local'
+              export PGUSER='postgres'
+              export PGPASSWORD='{{ index .Phases.pgDump.Secrets.pgSecret.Data "postgres-password" | toString }}'
+              pg_dumpall --clean --if-exists -U "$PGUSER" > /tmp/data
+          outputImage: '{{if index .Options "kanisterImage" }} {{- .Options.kanisterImage -}} {{else -}} ghcr.io/kanisterio/kanister-tools:0.120.0 {{- end}}'
+          outputCommand:
+            - bash
+            - -o
+            - errexit
+            - -o
+            - pipefail
+            - -c
+            - |
+              cat /tmp/data | kando location push --profile '{{ toJson .Profile }}' --path "backup.sql" --output-name "kopiaOutput" -
+  restore:
+    kind: StatefulSet
+    inputArtifactNames:
+      - pgBackup
+    phases:
+      - func: MultiContainerRun
+        name: pgRestore
+        objects:
+          pgSecret:
+            kind: Secret
+            name: "{{ .StatefulSet.Name }}"
+            namespace: "{{ .StatefulSet.Namespace }}"
+        args:
+          namespace: "{{ .StatefulSet.Namespace }}"
+          sharedVolumeMedium: Memory
+          initImage: '{{if index .Options "kanisterImage" }} {{- .Options.kanisterImage -}} {{else -}} ghcr.io/kanisterio/kanister-tools:0.120.0 {{- end}}'
+          initCommand: ["bash", "-o", "errexit", "-o", "pipefail", "-c", "mkfifo /tmp/data; chmod 666 /tmp/data"]
+          backgroundImage: '{{if index .Options "kanisterImage" }} {{- .Options.kanisterImage -}} {{else -}} ghcr.io/kanisterio/kanister-tools:0.120.0 {{- end}}'
+          backgroundCommand:
+            - bash
+            - -o
+            - errexit
+            - -o
+            - pipefail
+            - -c
+            - |
+              kando location pull --profile '{{ toJson .Profile }}' --path "backup.sql" --kopia-snapshot '{{ .ArtifactsIn.pgBackup.KopiaSnapshot }}' - > /tmp/data
+          outputImage: postgres:17-bookworm
+          outputCommand:
+            - bash
+            - -o
+            - errexit
+            - -o
+            - pipefail
+            - -c
+            - |
+              export PGHOST='{{ .StatefulSet.Name }}.{{ .StatefulSet.Namespace }}.svc.cluster.local'
+              export PGUSER='postgres'
+              export PGPASSWORD='{{ index .Phases.pgRestore.Secrets.pgSecret.Data "postgres-password" | toString }}'
+              until pg_isready -q; do echo "waiting for postgres"; sleep 2; done
+              cat /tmp/data | psql -q -U "$PGUSER" -d postgres
+  delete:
+    inputArtifactNames:
+      - pgBackup
+    phases:
+      - func: KubeTask
+        name: deleteDump
+        args:
+          image: '{{if index .Options "kanisterImage" }} {{- .Options.kanisterImage -}} {{else -}} ghcr.io/kanisterio/kanister-tools:0.120.0 {{- end}}'
+          namespace: "{{ .Namespace.Name }}"
+          command:
+            - bash
+            - -o
+            - errexit
+            - -o
+            - pipefail
+            - -c
+            - |
+              kando location delete --profile '{{ toJson .Profile }}' --path "backup.sql" --kopia-snapshot '{{ .ArtifactsIn.pgBackup.KopiaSnapshot }}'
