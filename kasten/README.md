@@ -22,6 +22,7 @@ S3 (MinIO) backup target. First rollout: cluster **oidc-test1** (LabUL, RKE2 + C
 | [`k10-disaster-recovery/`](./k10-disaster-recovery) | **Example:** K10 itself is lost — `kasten-io` deleted, Flux re-installs K10, K10 DR restores policies + restore points from the immutable bucket, app restored with identical checksum — tested |
 | [`granular-restore/`](./granular-restore) | **Example:** restore only a ConfigMap, only a PVC (with data), and the whole namespace after `kubectl delete ns` — tested |
 | [`postgres-blueprint/`](./postgres-blueprint) | **Example:** application-consistent PostgreSQL backup with a Kanister Blueprint (`pg_dumpall` → S3, `psql` on restore) — `DROP TABLE` and `kubectl delete ns` restored; K10 version of the Velero example in `stuttgart-things/docs` — tested |
+| [`monitoring-alerting/`](./monitoring-alerting) | **Example:** K10 metrics federated into kube-prometheus-stack, PrometheusRule (failed backup/export/restore, non-compliant apps, failed Location Profile, K10 volumes, missing metrics), Grafana dashboard — failed backup → `K10BackupFailed` in Alertmanager — tested |
 
 ## ARCHITECTURE
 

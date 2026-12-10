@@ -1,0 +1,33 @@
+---
+# Federation: the cluster Prometheus pulls the K10 metrics from K10's built-in
+# Prometheus (/k10/prometheus/federate) instead of scraping every K10 service
+# itself -- K10 keeps its own scrape config, we only take the result.
+#
+# match[] keeps it to what the alerts and the dashboard use:
+#   action_*            backups/exports/restores/runs per policy and app, by state
+#   compliance_count    apps meeting / missing their policy's frequency
+#   policies_count      policies by last-run status
+#   profiles_count      Location Profiles by status
+#   *_free_space_percent  K10's own catalog/jobs/logging volumes
+#
+# The label release=kube-prometheus-stack is what the operator selects
+# ScrapeConfigs by (the catalog does not open scrapeConfigSelector).
+apiVersion: monitoring.coreos.com/v1alpha1
+kind: ScrapeConfig
+metadata:
+  name: k10-federate
+  namespace: monitoring
+  labels:
+    release: kube-prometheus-stack
+spec:
+  scrapeInterval: 60s
+  metricsPath: /k10/prometheus/federate
+  honorLabels: true
+  params:
+    match[]:
+      - '{__name__=~"action_.*|compliance_count|policies_count|profiles_count|catalog_persistent_volume_free_space_percent|jobs_persistent_volume_free_space_percent|logging_persistent_volume_free_space_percent"}'
+  staticConfigs:
+    - targets:
+        - prometheus-server.kasten-io.svc.cluster.local:80
+      labels:
+        k10_cluster: oidc-test1

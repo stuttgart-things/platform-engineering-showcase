@@ -1,0 +1,9 @@
+---
+# K10 monitoring on top of kube-prometheus-stack (namespace monitoring).
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+resources:
+  - 01-networkpolicy.yaml
+  - 02-scrapeconfig.yaml
+  - 03-prometheusrule.yaml
+  - 04-grafana-dashboard.yaml
