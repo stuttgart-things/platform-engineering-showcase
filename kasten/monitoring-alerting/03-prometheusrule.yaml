@@ -1,0 +1,74 @@
+---
+# K10 alerts. Alertmanager shows them (and on a cluster with homerun2 routes
+# warning|critical to Teams, see the flux catalog infra/kube-prometheus-stack).
+#
+# The action_* metrics are counters: always increase(), never the raw value.
+apiVersion: monitoring.coreos.com/v1
+kind: PrometheusRule
+metadata:
+  name: k10
+  namespace: monitoring
+spec:
+  groups:
+    - name: k10
+      rules:
+        - alert: K10BackupFailed
+          expr: |
+            sum by (policy, app, action) (
+              increase(action_ended_total{action=~"backup|export", state="failed"}[1h])
+            ) > 0
+          labels:
+            severity: critical
+          annotations:
+            summary: 'K10 {{ $labels.action }} failed: policy {{ $labels.policy }}'
+            description: 'A K10 {{ $labels.action }} of app {{ $labels.app }} (policy {{ $labels.policy }}) failed in the last hour. K10 dashboard: Dashboard -> Actions.'
+        - alert: K10RestoreFailed
+          expr: |
+            sum by (app) (
+              increase(action_ended_total{action="restore", state="failed"}[1h])
+            ) > 0
+          labels:
+            severity: critical
+          annotations:
+            summary: 'K10 restore of {{ $labels.app }} failed'
+            description: 'A K10 restore of app {{ $labels.app }} failed in the last hour.'
+        - alert: K10AppsNotCompliant
+          # An app with a policy whose last backup is older than the policy's
+          # frequency allows: missed runs, a paused policy, a cluster outage.
+          expr: compliance_count{state="NotCompliant"} > 0
+          for: 30m
+          labels:
+            severity: warning
+          annotations:
+            summary: '{{ $value }} K10 app(s) not compliant with their backup policy'
+            description: 'K10 reports {{ $value }} application(s) whose last backup does not meet the policy frequency. K10 dashboard: Applications, filter "Non-compliant".'
+        - alert: K10LocationProfileFailed
+          expr: profiles_count{type="Location", status="Failed"} > 0
+          for: 10m
+          labels:
+            severity: critical
+          annotations:
+            summary: 'K10 Location Profile(s) failed validation'
+            description: '{{ $value }} K10 Location Profile(s) are in state Failed: backups cannot be exported (S3 credentials, bucket, certificate?).'
+        - alert: K10VolumeFillingUp
+          expr: |
+            label_replace(
+              {__name__=~"(catalog|jobs|logging)_persistent_volume_free_space_percent"},
+              "volume", "$1", "__name__", "(catalog|jobs|logging)_.*"
+            ) < 20
+          for: 30m
+          labels:
+            severity: warning
+          annotations:
+            summary: 'K10 {{ $labels.volume }} volume below 20 % free'
+            description: 'A K10 service volume (catalog, jobs or logging) has less than 20 % free space; a full catalog stops K10.'
+        - alert: K10MetricsMissing
+          # The alerts above are only as good as the federation: no data must
+          # not look like "no failures".
+          expr: up{job="scrapeConfig/monitoring/k10-federate"} == 0 or absent(up{job="scrapeConfig/monitoring/k10-federate"})
+          for: 15m
+          labels:
+            severity: warning
+          annotations:
+            summary: 'No K10 metrics: federation from kasten-io failing'
+            description: 'The cluster Prometheus cannot scrape K10 (NetworkPolicy allow-monitoring-to-k10-prometheus? K10 prometheus-server down?). K10 backup alerts are blind meanwhile.'
