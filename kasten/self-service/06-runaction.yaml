@@ -1,0 +1,14 @@
+---
+# Team a runs ITS policy now -- created by the team user, in the team
+# namespace. kubectl create -f (generateName).
+apiVersion: actions.kio.kasten.io/v1alpha1
+kind: RunAction
+metadata:
+  generateName: run-team-a-backup-
+  namespace: team-a
+spec:
+  subject:
+    apiVersion: config.kio.kasten.io/v1alpha1
+    kind: Policy
+    name: team-a-backup
+    namespace: team-a

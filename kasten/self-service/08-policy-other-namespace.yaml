@@ -1,0 +1,23 @@
+---
+# Negative test: a Policy in team-a that selects team-b. The apiserver accepts
+# it (k10-basic allows Policies in team-a), K10 marks it Failed:
+#   "bad policy selectors, app namespace must match the policy namespace"
+# and refuses to run it. Delete it after the demo.
+apiVersion: config.kio.kasten.io/v1alpha1
+kind: Policy
+metadata:
+  name: steal-team-b
+  namespace: team-a
+spec:
+  presetRef:
+    name: team-daily
+    namespace: kasten-io
+  actions:
+    - action: backup
+    - action: export
+  selector:
+    matchExpressions:
+      - key: k10.kasten.io/appNamespace
+        operator: In
+        values:
+          - team-b

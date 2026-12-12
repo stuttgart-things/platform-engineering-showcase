@@ -1,0 +1,16 @@
+---
+# Two team namespaces. Each team backs up and restores ITS namespace only;
+# team-b exists to show that team-a cannot see or touch it.
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: team-a
+  labels:
+    stuttgart-things.com/team: team-a
+---
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: team-b
+  labels:
+    stuttgart-things.com/team: team-b
