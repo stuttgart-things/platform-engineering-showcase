@@ -1,0 +1,11 @@
+---
+# Admin side: team namespaces + apps, RBAC, the PolicyPreset, team a's Flux
+# tenant. The team's own Policy lives in teams/team-a and comes through Flux.
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+resources:
+  - 01-namespaces.yaml
+  - 02-workload.yaml
+  - 03-rbac.yaml
+  - 04-policypreset.yaml
+  - 05-flux-team-a.yaml

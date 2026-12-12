@@ -1,0 +1,16 @@
+---
+# Team a restores its namespace in place from the EXPORTED restore point.
+#   export RESTORE_POINT=...   # see README.md
+#   envsubst < 07-restoreaction.yaml | kubectl create -f -
+apiVersion: actions.kio.kasten.io/v1alpha1
+kind: RestoreAction
+metadata:
+  generateName: restore-team-a-
+  namespace: team-a
+spec:
+  subject:
+    apiVersion: apps.kio.kasten.io/v1alpha1
+    kind: RestorePoint
+    name: ${RESTORE_POINT}
+    namespace: team-a
+  targetNamespace: team-a

@@ -1,4 +1,7 @@
 ---
+# Team apps: a PVC with 1 MiB of random data + its sha256 in team-a and
+# team-b (same as ../kubernetes-resources-with-pvc-data).
+#
 # Volume on NFS CSI, StorageClass nfs4-csi: one directory per PV. (NOT
 # nfs3-csi: the catalog gives it a fixed subDir, so every nfs3-csi PVC of a
 # cluster shares ONE directory.) Snapshot-capable via VolumeSnapshotClass
