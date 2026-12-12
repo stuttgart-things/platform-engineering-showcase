@@ -1,0 +1,6 @@
+---
+# Team a's folder -- what the team itself maintains in git.
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+resources:
+  - policy.yaml

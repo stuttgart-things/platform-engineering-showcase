@@ -1,0 +1,41 @@
+---
+# Team a's policies come from git, applied by Flux WITH TEAM A'S RIGHTS:
+# the Kustomization impersonates ServiceAccount flux-team-a, which has only
+# k10-basic in team-a (03-rbac.yaml). A Policy in the team's folder that
+# selects another namespace, or anything outside team-a, fails in Flux --
+# the team cannot widen its rights through git.
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: flux-team-a
+  namespace: team-a
+---
+apiVersion: source.toolkit.fluxcd.io/v1
+kind: GitRepository
+metadata:
+  name: team-a
+  namespace: team-a
+spec:
+  interval: 5m
+  url: https://github.com/stuttgart-things/platform-engineering-showcase
+  ref:
+    branch: main
+  # Only the team's folder.
+  ignore: |
+    /*
+    !/kasten/self-service/teams/team-a/
+---
+apiVersion: kustomize.toolkit.fluxcd.io/v1
+kind: Kustomization
+metadata:
+  name: team-a-k10
+  namespace: team-a
+spec:
+  interval: 10m
+  prune: true
+  sourceRef:
+    kind: GitRepository
+    name: team-a
+  path: ./kasten/self-service/teams/team-a
+  targetNamespace: team-a
+  serviceAccountName: flux-team-a

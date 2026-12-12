@@ -1,0 +1,22 @@
+---
+# The admins' standard: daily backup, keep 3, export WITH volume data to the
+# Location Profile s3. Teams reference it from their own Policy (presetRef)
+# instead of choosing schedule, retention and target themselves -- admins
+# change the standard here once, for every team.
+apiVersion: config.kio.kasten.io/v1alpha1
+kind: PolicyPreset
+metadata:
+  name: team-daily
+  namespace: kasten-io
+spec:
+  comment: Team standard -- daily, keep 3, export with data to s3
+  backup:
+    frequency: '@daily'
+    retention:
+      daily: 3
+  export:
+    exportData:
+      enabled: true
+    profile:
+      name: s3
+      namespace: kasten-io

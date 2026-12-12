@@ -1,0 +1,23 @@
+---
+# Team a's OWN backup policy, in the team's namespace (an "application-scoped
+# policy", allowed with k10-basic). It may select only its own namespace;
+# schedule, retention and export target come from the admins' PolicyPreset.
+apiVersion: config.kio.kasten.io/v1alpha1
+kind: Policy
+metadata:
+  name: team-a-backup
+  namespace: team-a
+spec:
+  comment: Team a -- daily backup + export, from preset team-daily
+  presetRef:
+    name: team-daily
+    namespace: kasten-io
+  actions:
+    - action: backup
+    - action: export
+  selector:
+    matchExpressions:
+      - key: k10.kasten.io/appNamespace
+        operator: In
+        values:
+          - team-a

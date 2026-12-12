@@ -1,0 +1,124 @@
+---
+# Team RBAC. K10 logs a user in via ZITADEL and IMPERSONATES them against the
+# Kubernetes API (user zitadel:<email>, groups zitadel:<role key> of the
+# ZITADEL project `kubernetes`). So what a team sees in the K10 dashboard is
+# plain Kubernetes RBAC:
+#
+#   <team ns>  edit       -> the team runs its app (normal namespace access)
+#   <team ns>  k10-basic  -> backup / restore / restore points / app-scoped
+#                            Policies, ONLY in this namespace
+#   kasten-io  k10-team-config (Role below) -> read the Location Profile and
+#                            the PolicyPreset the admins provide, nothing else
+#
+# Admins (group zitadel:k8s-admin -> cluster-admin, plus the chart's k10:admins)
+# see every namespace. Nothing here binds k10-admin or k10-ns-admin to a team.
+#
+# The groups zitadel:k8s-team-a / -b need a role k8s-team-a / -b in the
+# ZITADEL project `kubernetes` (not created yet, see README.md). Until then the
+# bindings are tested with kubectl --as/--as-group, which is exactly what K10
+# does.
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata:
+  name: k10-team-config
+  namespace: kasten-io
+rules:
+  - apiGroups: ["config.kio.kasten.io"]
+    resources: ["profiles"]
+    resourceNames: ["s3"]
+    verbs: ["get", "list"]
+  - apiGroups: ["config.kio.kasten.io"]
+    resources: ["policypresets"]
+    resourceNames: ["team-daily"]
+    verbs: ["get", "list"]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: team-a-edit
+  namespace: team-a
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: ClusterRole
+  name: edit
+subjects:
+  - kind: Group
+    apiGroup: rbac.authorization.k8s.io
+    name: zitadel:k8s-team-a
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: team-a-k10-basic
+  namespace: team-a
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: ClusterRole
+  name: k10-basic
+subjects:
+  - kind: Group
+    apiGroup: rbac.authorization.k8s.io
+    name: zitadel:k8s-team-a
+  # The team's Flux applier (05-flux-team-a.yaml) gets the same K10 rights.
+  - kind: ServiceAccount
+    name: flux-team-a
+    namespace: team-a
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: team-a-k10-team-config
+  namespace: kasten-io
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: Role
+  name: k10-team-config
+subjects:
+  - kind: Group
+    apiGroup: rbac.authorization.k8s.io
+    name: zitadel:k8s-team-a
+  - kind: ServiceAccount
+    name: flux-team-a
+    namespace: team-a
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: team-b-edit
+  namespace: team-b
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: ClusterRole
+  name: edit
+subjects:
+  - kind: Group
+    apiGroup: rbac.authorization.k8s.io
+    name: zitadel:k8s-team-b
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: team-b-k10-basic
+  namespace: team-b
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: ClusterRole
+  name: k10-basic
+subjects:
+  - kind: Group
+    apiGroup: rbac.authorization.k8s.io
+    name: zitadel:k8s-team-b
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: team-b-k10-team-config
+  namespace: kasten-io
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: Role
+  name: k10-team-config
+subjects:
+  - kind: Group
+    apiGroup: rbac.authorization.k8s.io
+    name: zitadel:k8s-team-b
