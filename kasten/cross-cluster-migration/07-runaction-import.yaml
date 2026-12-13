@@ -1,0 +1,14 @@
+---
+# TARGET cluster apps-dev: run the import policy now (import + restore).
+#   kubectl create -f 07-runaction-import.yaml
+apiVersion: actions.kio.kasten.io/v1alpha1
+kind: RunAction
+metadata:
+  generateName: run-k10-migration-test-import-
+  namespace: kasten-io
+spec:
+  subject:
+    apiVersion: config.kio.kasten.io/v1alpha1
+    kind: Policy
+    name: k10-migration-test-import
+    namespace: kasten-io

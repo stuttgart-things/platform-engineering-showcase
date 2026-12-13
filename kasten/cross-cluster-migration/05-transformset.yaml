@@ -1,0 +1,19 @@
+---
+# TARGET cluster apps-dev: oidc-test1's PVC uses StorageClass nfs4-csi, which
+# apps-dev does not have -- its NFS class is nfs-csi. The TransformSet rewrites
+# every PVC on restore. Reusable from the dashboard and from other policies.
+apiVersion: config.kio.kasten.io/v1alpha1
+kind: TransformSet
+metadata:
+  name: storageclass-nfs4-to-nfs-csi
+  namespace: kasten-io
+spec:
+  comment: oidc-test1 -> apps-dev, StorageClass nfs4-csi -> nfs-csi
+  transforms:
+    - subject:
+        resource: persistentvolumeclaims
+      name: storageclass
+      json:
+        - op: replace
+          path: /spec/storageClassName
+          value: nfs-csi
