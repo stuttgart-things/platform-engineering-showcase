@@ -1,0 +1,10 @@
+---
+# Vault, Blueprint and policy. Secret vault-keys is created by hand (README
+# step 1); Run/Restore actions use generateName and are created imperatively.
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+resources:
+  - 01-namespace.yaml
+  - 02-vault.yaml
+  - 03-blueprint.yaml
+  - 04-policy.yaml

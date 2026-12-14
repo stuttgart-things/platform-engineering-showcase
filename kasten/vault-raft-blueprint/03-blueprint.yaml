@@ -1,0 +1,143 @@
+---
+# Application-consistent Vault backup with Kanister: a Raft snapshot
+# (`vault operator raft snapshot save`) instead of a crash-consistent volume
+# snapshot of the bolt DB -- the K10 version of "vault operator raft snapshot
+# save" in a cron job.
+#   backup  -- raft snapshot save -> kando location push -> Location Profile (S3, Kopia)
+#   restore -- kando location pull -> raft snapshot restore -force
+#   delete  -- kando location delete (when K10 retires the restore point)
+# MultiContainerRun: one container runs the vault CLI (official image, sh,
+# no jq), the other kando; they talk through a FIFO in the shared /tmp.
+#
+# RESTORE onto an EMPTY Vault (after `kubectl delete ns`): K10 restores the
+# StatefulSet with a new, empty PVC, so Vault is uninitialized. A Raft
+# snapshot can only be restored through the API of an initialized, unsealed
+# Vault. The restore therefore initializes it with throw-away keys, unseals
+# it, restores the snapshot with -force, and then unseals with the ORIGINAL
+# key from Secret vault-keys (restored by K10 before the Blueprint runs): the
+# snapshot carries the original keyring, the throw-away keys are void.
+#
+# DEMO ONLY: the token is the root token from Secret vault-keys. In
+# production: a token with a policy that allows only sys/storage/raft/snapshot
+# (and snapshot-force for restore), auto-unseal instead of a key in a Secret.
+apiVersion: cr.kanister.io/v1alpha1
+kind: Blueprint
+metadata:
+  name: vault-raft-bp
+  namespace: kasten-io
+actions:
+  backup:
+    kind: StatefulSet
+    outputArtifacts:
+      vaultSnapshot:
+        kopiaSnapshot: "{{ .Phases.raftSnapshot.Output.kopiaOutput }}"
+    phases:
+      - func: MultiContainerRun
+        name: raftSnapshot
+        objects:
+          vaultKeys:
+            kind: Secret
+            name: vault-keys
+            namespace: "{{ .StatefulSet.Namespace }}"
+        args:
+          namespace: "{{ .StatefulSet.Namespace }}"
+          sharedVolumeMedium: Memory
+          initImage: '{{if index .Options "kanisterImage" }} {{- .Options.kanisterImage -}} {{else -}} ghcr.io/kanisterio/kanister-tools:0.120.0 {{- end}}'
+          initCommand: ["bash", "-o", "errexit", "-o", "pipefail", "-c", "mkfifo /tmp/data; chmod 666 /tmp/data; chmod 777 /tmp"]
+          backgroundImage: hashicorp/vault:2.2.2
+          backgroundCommand:
+            - sh
+            - -ec
+            - |
+              export VAULT_ADDR='http://{{ .StatefulSet.Name }}-0.{{ .StatefulSet.Name }}.{{ .StatefulSet.Namespace }}.svc.cluster.local:8200'
+              export VAULT_TOKEN='{{ index .Phases.raftSnapshot.Secrets.vaultKeys.Data "root-token" | toString }}'
+              vault operator raft snapshot save /tmp/vault.snap
+              ls -l /tmp/vault.snap
+              cat /tmp/vault.snap > /tmp/data
+          outputImage: '{{if index .Options "kanisterImage" }} {{- .Options.kanisterImage -}} {{else -}} ghcr.io/kanisterio/kanister-tools:0.120.0 {{- end}}'
+          outputCommand:
+            - bash
+            - -o
+            - errexit
+            - -o
+            - pipefail
+            - -c
+            - |
+              cat /tmp/data | kando location push --profile '{{ toJson .Profile }}' --path "vault.snap" --output-name "kopiaOutput" -
+  restore:
+    kind: StatefulSet
+    inputArtifactNames:
+      - vaultSnapshot
+    phases:
+      - func: MultiContainerRun
+        name: raftRestore
+        objects:
+          vaultKeys:
+            kind: Secret
+            name: vault-keys
+            namespace: "{{ .StatefulSet.Namespace }}"
+        args:
+          namespace: "{{ .StatefulSet.Namespace }}"
+          sharedVolumeMedium: Memory
+          initImage: '{{if index .Options "kanisterImage" }} {{- .Options.kanisterImage -}} {{else -}} ghcr.io/kanisterio/kanister-tools:0.120.0 {{- end}}'
+          initCommand: ["bash", "-o", "errexit", "-o", "pipefail", "-c", "mkfifo /tmp/data; chmod 666 /tmp/data; chmod 777 /tmp"]
+          backgroundImage: '{{if index .Options "kanisterImage" }} {{- .Options.kanisterImage -}} {{else -}} ghcr.io/kanisterio/kanister-tools:0.120.0 {{- end}}'
+          backgroundCommand:
+            - bash
+            - -o
+            - errexit
+            - -o
+            - pipefail
+            - -c
+            - |
+              kando location pull --profile '{{ toJson .Profile }}' --path "vault.snap" --kopia-snapshot '{{ .ArtifactsIn.vaultSnapshot.KopiaSnapshot }}' - > /tmp/data
+          outputImage: hashicorp/vault:2.2.2
+          outputCommand:
+            - sh
+            - -ec
+            - |
+              cat /tmp/data > /tmp/vault.snap
+              ls -l /tmp/vault.snap
+              export VAULT_ADDR='http://{{ .StatefulSet.Name }}-0.{{ .StatefulSet.Name }}.{{ .StatefulSet.Namespace }}.svc.cluster.local:8200'
+              KEY='{{ index .Phases.raftRestore.Secrets.vaultKeys.Data "unseal-key" | toString }}'
+              TOKEN='{{ index .Phases.raftRestore.Secrets.vaultKeys.Data "root-token" | toString }}'
+              field() { vault status 2>/dev/null | awk -v f="$1" '$1==f {print $2}'; }
+              until [ -n "$(field Initialized)" ]; do echo "waiting for vault"; sleep 2; done
+              unsealed() { until [ "$(field Sealed)" = false ]; do vault operator unseal "$1" >/dev/null || true; sleep 2; done; }
+              if [ "$(field Initialized)" = false ]; then
+                echo "vault is empty: init with throw-away keys"
+                out=$(vault operator init -key-shares=1 -key-threshold=1)
+                tmpkey=$(echo "$out" | awk '/^Unseal Key 1:/ {print $4}')
+                TOKEN=$(echo "$out" | awk '/^Initial Root Token:/ {print $4}')
+                unsealed "$tmpkey"
+              else
+                unsealed "$KEY"
+              fi
+              # raft needs a leader before it accepts the restore
+              until VAULT_TOKEN="$TOKEN" vault operator raft list-peers >/dev/null 2>&1; do sleep 2; done
+              VAULT_TOKEN="$TOKEN" vault operator raft snapshot restore -force /tmp/vault.snap
+              echo "snapshot restored"
+              sleep 5
+              unsealed "$KEY"
+              # the original root token works again
+              TOKEN='{{ index .Phases.raftRestore.Secrets.vaultKeys.Data "root-token" | toString }}'
+              until VAULT_TOKEN="$TOKEN" vault token lookup >/dev/null 2>&1; do sleep 2; unsealed "$KEY"; done
+              echo "vault restored and unsealed with the original key"
+  delete:
+    inputArtifactNames:
+      - vaultSnapshot
+    phases:
+      - func: KubeTask
+        name: deleteSnapshot
+        args:
+          image: '{{if index .Options "kanisterImage" }} {{- .Options.kanisterImage -}} {{else -}} ghcr.io/kanisterio/kanister-tools:0.120.0 {{- end}}'
+          namespace: "{{ .Namespace.Name }}"
+          command:
+            - bash
+            - -o
+            - errexit
+            - -o
+            - pipefail
+            - -c
+            - |
+              kando location delete --profile '{{ toJson .Profile }}' --path "vault.snap" --kopia-snapshot '{{ .ArtifactsIn.vaultSnapshot.KopiaSnapshot }}'

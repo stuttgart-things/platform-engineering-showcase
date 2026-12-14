@@ -1,0 +1,134 @@
+---
+# HashiCorp Vault 2.2, single node, integrated storage (Raft) on a PVC on
+# openebs-hostpath (local disk). NOT nfs4-csi: Raft's bolt DB takes a file
+# lock, and on the lab's NFS share Vault hung there forever (vault.db 0 bytes,
+# no log line, port 8200 never opened). The Blueprint does not snapshot the
+# volume anyway, so any StorageClass works for the backup.
+#
+# Plain manifests instead of the Helm chart, so the example shows
+# everything that matters for the backup: one StatefulSet, one Service, the
+# Raft data on a PVC.
+#
+# The annotation kanister.kasten.io/blueprint tells K10 to back up this
+# StatefulSet with the Blueprint vault-raft-bp (03-blueprint.yaml): a Raft
+# snapshot instead of a volume snapshot.
+#
+# Secret `vault-keys` (unseal key + root token from `vault operator init`) is
+# NOT in git -- created in README step 1. The Blueprint reads the token from
+# it. DEMO ONLY: in production the unseal key does not live next to Vault
+# (auto-unseal with a KMS/transit, Shamir shares with people), and the
+# Blueprint gets a token with a snapshot-only policy, not the root token.
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: vault-config
+  namespace: k10-vault-test
+data:
+  vault.hcl: |
+    ui = true
+    disable_mlock = true
+    listener "tcp" {
+      address         = "0.0.0.0:8200"
+      cluster_address = "0.0.0.0:8201"
+      tls_disable     = 1
+    }
+    storage "raft" {
+      path    = "/vault/data"
+      node_id = "vault-0"
+    }
+    api_addr     = "http://vault.k10-vault-test.svc.cluster.local:8200"
+    cluster_addr = "http://vault-0.vault.k10-vault-test.svc.cluster.local:8201"
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: vault
+  namespace: k10-vault-test
+  labels:
+    app: vault
+spec:
+  selector:
+    app: vault
+  # also the StatefulSet's governing service (vault-0.vault...); a sealed
+  # Vault is not Ready, but the Blueprint must reach it to unseal
+  publishNotReadyAddresses: true
+  ports:
+    - name: api
+      port: 8200
+    - name: cluster
+      port: 8201
+---
+apiVersion: apps/v1
+kind: StatefulSet
+metadata:
+  name: vault
+  namespace: k10-vault-test
+  labels:
+    app: vault
+  annotations:
+    kanister.kasten.io/blueprint: vault-raft-bp
+spec:
+  serviceName: vault
+  replicas: 1
+  selector:
+    matchLabels:
+      app: vault
+  template:
+    metadata:
+      labels:
+        app: vault
+    spec:
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 100      # user vault in the image
+        runAsGroup: 1000
+        fsGroup: 1000
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+        - name: vault
+          image: hashicorp/vault:2.2.2
+          command: ["vault", "server", "-config=/vault/config/vault.hcl"]
+          env:
+            - name: VAULT_ADDR
+              value: http://127.0.0.1:8200
+            - name: SKIP_SETCAP
+              value: "true"
+          ports:
+            - name: api
+              containerPort: 8200
+            - name: cluster
+              containerPort: 8201
+          readinessProbe:
+            # ready = the server answers, also while uninitialized or sealed:
+            # after a restore onto an empty PVC Vault is uninitialized until
+            # the Blueprint's restore runs, and K10 waits for the workload
+            # to be ready before it runs the Blueprint.
+            httpGet:
+              path: /v1/sys/health?uninitcode=200&sealedcode=200&standbyok=true
+              port: 8200
+            periodSeconds: 5
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop:
+                - ALL
+          volumeMounts:
+            - name: config
+              mountPath: /vault/config
+            - name: data
+              mountPath: /vault/data
+      volumes:
+        - name: config
+          configMap:
+            name: vault-config
+  volumeClaimTemplates:
+    - metadata:
+        name: data
+      spec:
+        accessModes:
+          - ReadWriteOnce
+        storageClassName: openebs-hostpath
+        resources:
+          requests:
+            storage: 1Gi
