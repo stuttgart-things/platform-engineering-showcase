@@ -24,6 +24,7 @@ S3 (MinIO) backup target. First rollout: cluster **oidc-test1** (LabUL, RKE2 + C
 | [`postgres-blueprint/`](./postgres-blueprint) | **Example:** application-consistent PostgreSQL backup with a Kanister Blueprint (`pg_dumpall` → S3, `psql` on restore) — `DROP TABLE` and `kubectl delete ns` restored; K10 version of the Velero example in `stuttgart-things/docs` — tested |
 | [`monitoring-alerting/`](./monitoring-alerting) | **Example:** K10 metrics federated into kube-prometheus-stack, PrometheusRule (failed backup/export/restore, non-compliant apps, failed Location Profile, K10 volumes, missing metrics), Grafana dashboard — failed backup → `K10BackupFailed` in Alertmanager — tested |
 | [`self-service/`](./self-service) | **Example:** self-service for teams -- `k10-basic` per team namespace, application-scoped Policy from the team's git folder (Flux with the team's ServiceAccount) using an admin PolicyPreset; team backs up and restores its own namespace, cannot see or select another team's -- tested (impersonation; ZITADEL team roles still to do) |
+| [`cross-cluster-migration/`](./cross-cluster-migration) | **Example:** migrate a namespace with PVC data from oidc-test1 (RKE2, Flux) to apps-dev (k3s, Argo CD) -- export to a shared bucket, import with the receiveString, StorageClass rewritten by a TransformSet, identical checksum; incl. the NFS fixes the target needed (NFSv3, rpc-statd, `.snapshot`) -- tested |
 
 ## ARCHITECTURE
 

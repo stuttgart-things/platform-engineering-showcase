@@ -20,6 +20,12 @@ spec:
 # Writes a marker file and 10 MiB of random data ONCE (only if the volume is
 # empty) plus a sha256 of it -- after a restore, the same checksum proves the
 # volume content came back from the backup.
+#
+# .kopiaignore: the LabUL NFS server (10.31.101.26:/data/col1/sthings) shows a
+# read-only .snapshot directory in every directory. Kopia backs it up, and on
+# restore it fails setting its mtime ("chtimes .../.snapshot: read-only file
+# system") -- all files are back, but the restore is Failed. Kopia honours
+# .kopiaignore, so the export leaves .snapshot out.
 apiVersion: apps/v1
 kind: Deployment
 metadata:
@@ -53,6 +59,7 @@ spec:
             - sh
             - -c
             - |
+              [ -f /data/.kopiaignore ] || echo .snapshot > /data/.kopiaignore
               if [ ! -f /data/random.bin ]; then
                 date -u +%FT%TZ > /data/created-at.txt
                 echo "k10 cross-cluster migration test" > /data/marker.txt
