@@ -25,6 +25,7 @@ S3 (MinIO) backup target. First rollout: cluster **oidc-test1** (LabUL, RKE2 + C
 | [`vault-raft-blueprint/`](./vault-raft-blueprint) | **Example:** HashiCorp Vault (Raft) with a Kanister Blueprint -- `raft snapshot save` → S3 instead of a volume snapshot; deleted secret + policy restored in place; after `kubectl delete ns` the Blueprint initializes an empty Vault, restores the snapshot and unseals with the original key -- tested |
 | [`monitoring-alerting/`](./monitoring-alerting) | **Example:** K10 metrics federated into kube-prometheus-stack, PrometheusRule (failed backup/export/restore, non-compliant apps, failed Location Profile, K10 volumes, missing metrics), Grafana dashboard — failed backup → `K10BackupFailed` in Alertmanager — tested |
 | [`self-service/`](./self-service) | **Example:** self-service for teams -- `k10-basic` per team namespace, application-scoped Policy from the team's git folder (Flux with the team's ServiceAccount) using an admin PolicyPreset; team backs up and restores its own namespace, cannot see or select another team's -- tested (impersonation; ZITADEL team roles still to do) |
+| [`cross-cluster-migration/`](./cross-cluster-migration) | **Example:** migrate a namespace with PVC data from oidc-test1 (RKE2, Flux) to apps-dev (k3s, Argo CD) -- export to a shared bucket, import with the receiveString, StorageClass rewritten by a TransformSet, identical checksum; incl. the NFS fixes the target needed (NFSv3, rpc-statd, `.snapshot`) -- tested |
 
 ## ARCHITECTURE
 

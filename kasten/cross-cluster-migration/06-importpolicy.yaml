@@ -1,0 +1,31 @@
+---
+# TARGET cluster apps-dev: import the restore points that oidc-test1 exported
+# to bucket k10-migration, and restore each one right after the import
+# (namespace k10-migration-test, PVC data from the bucket, StorageClass
+# rewritten by 05-transformset.yaml).
+#
+# RECEIVE_STRING is the source policy's exportParameters.receiveString (see
+# README.md):
+#   export RECEIVE_STRING=...
+#   envsubst < 06-importpolicy.yaml | kubectl apply -f -
+apiVersion: config.kio.kasten.io/v1alpha1
+kind: Policy
+metadata:
+  name: k10-migration-test-import
+  namespace: kasten-io
+spec:
+  comment: Import of k10-migration-test from oidc-test1 (Location Profile migration), restore with StorageClass nfs-csi
+  frequency: '@daily'
+  actions:
+    - action: import
+      importParameters:
+        profile:
+          name: migration
+          namespace: kasten-io
+        receiveString: ${RECEIVE_STRING}
+    - action: restore
+      restoreParameters:
+        transforms:
+          - transformSetRef:
+              name: storageclass-nfs4-to-nfs-csi
+              namespace: kasten-io
