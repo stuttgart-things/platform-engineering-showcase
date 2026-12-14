@@ -1,0 +1,30 @@
+---
+# Backup of namespace k10-order-test (Orders, Messages -- no volumes), export
+# to the Location Profile s3. K10 adds the migration token on creation; do not
+# put it into git.
+apiVersion: config.kio.kasten.io/v1alpha1
+kind: Policy
+metadata:
+  name: k10-order-test-backup
+  namespace: kasten-io
+spec:
+  comment: Backup of k10-order-test (machinery-order-service CRs), export to Location Profile s3
+  frequency: '@daily'
+  retention:
+    daily: 3
+  actions:
+    - action: backup
+    - action: export
+      exportParameters:
+        frequency: '@daily'
+        profile:
+          name: s3
+          namespace: kasten-io
+        exportData:
+          enabled: true
+  selector:
+    matchExpressions:
+      - key: k10.kasten.io/appNamespace
+        operator: In
+        values:
+          - k10-order-test

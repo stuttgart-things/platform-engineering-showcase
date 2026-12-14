@@ -1,0 +1,26 @@
+---
+# An Order as machinery-order-service leaves it after a merged delivery:
+# spec from the API, the controller's finalizer, the order-id label. The
+# status (phase Ready, delivery with the merged PR, history) is set by
+# 03-order-status.sh -- status is a subresource, kubectl apply ignores it.
+#
+# NO controller runs here: the CRDs only (see README.md). Nothing is ordered,
+# no pull request is opened.
+apiVersion: order.machinery.stuttgart-things.com/v1alpha1
+kind: Order
+metadata:
+  name: ord-k10test000001
+  namespace: k10-order-test
+  labels:
+    stuttgart-things.com/order-id: ord-k10test000001
+  finalizers:
+    - order.machinery.stuttgart-things.com/finalizer
+spec:
+  template: native-vm-labul-proxmox
+  requestedBy: user:default/sthings
+  placement:
+    managementCluster: machinery-labul
+  parameters:
+    name: k10-order-test
+    size: small
+    owner: group:default/platform-team
