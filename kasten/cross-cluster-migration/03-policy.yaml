@@ -1,0 +1,36 @@
+---
+# SOURCE cluster oidc-test1: backup of namespace k10-migration-test (CSI
+# snapshot of the PVC), then export WITH volume data to Location Profile
+# `migration` -- bucket k10-migration, which apps-dev's Profile `migration`
+# points to as well.
+#
+# On creation K10 adds exportParameters.migrationToken (a Secret in
+# kasten-io) and exportParameters.receiveString. The receiveString is what the
+# target cluster needs to import (06-importpolicy.yaml) -- do not put it into
+# git, it decrypts the exported data.
+apiVersion: config.kio.kasten.io/v1alpha1
+kind: Policy
+metadata:
+  name: k10-migration-test-export
+  namespace: kasten-io
+spec:
+  comment: Backup of k10-migration-test, export incl. PVC data to Location Profile migration (target apps-dev)
+  frequency: '@daily'
+  retention:
+    daily: 3
+  actions:
+    - action: backup
+    - action: export
+      exportParameters:
+        frequency: '@daily'
+        profile:
+          name: migration
+          namespace: kasten-io
+        exportData:
+          enabled: true
+  selector:
+    matchExpressions:
+      - key: k10.kasten.io/appNamespace
+        operator: In
+        values:
+          - k10-migration-test

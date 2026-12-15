@@ -1,0 +1,9 @@
+---
+# What Argo CD deploys on every cluster labelled kasten-demo=true
+# (ApplicationSet kasten-demo-workload on platform-sthings).
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+resources:
+  - namespace.yaml
+  - volumesnapshotclass.yaml
+  - workload.yaml

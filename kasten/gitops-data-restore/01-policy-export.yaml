@@ -1,0 +1,31 @@
+---
+# SOURCE cluster oidc-test1: back up k10-gitops-test and export it WITH volume
+# data to Location Profile `migration` (bucket k10-migration, shared with
+# apps-dev; see ../cross-cluster-migration). K10 adds migrationToken +
+# receiveString on creation -- the receiveString never goes into git.
+apiVersion: config.kio.kasten.io/v1alpha1
+kind: Policy
+metadata:
+  name: k10-gitops-test-export
+  namespace: kasten-io
+spec:
+  comment: Backup of k10-gitops-test, export incl. PVC data to Location Profile migration
+  frequency: '@daily'
+  retention:
+    daily: 3
+  actions:
+    - action: backup
+    - action: export
+      exportParameters:
+        frequency: '@daily'
+        profile:
+          name: migration
+          namespace: kasten-io
+        exportData:
+          enabled: true
+  selector:
+    matchExpressions:
+      - key: k10.kasten.io/appNamespace
+        operator: In
+        values:
+          - k10-gitops-test

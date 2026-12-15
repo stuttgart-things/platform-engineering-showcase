@@ -1,0 +1,11 @@
+---
+# K10 takes CSI snapshots of nfs-csi volumes with this class (the nfs-csi
+# driver comes from the storage platform labels of the cluster order).
+apiVersion: snapshot.storage.k8s.io/v1
+kind: VolumeSnapshotClass
+metadata:
+  name: csi-nfs-snapclass
+  annotations:
+    k10.kasten.io/is-snapshot-class: "true"
+driver: nfs.csi.k8s.io
+deletionPolicy: Delete

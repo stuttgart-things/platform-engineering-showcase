@@ -1,0 +1,36 @@
+---
+# TARGET cluster apps-dev (Argo CD on platform-sthings): the SAME app from the
+# SAME repo, overlay apps-dev. Stands for "the rebuilt cluster": git brings
+# everything back except the volume content.
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: k10-gitops-test-apps-dev
+  namespace: argocd
+spec:
+  project: apps-dev
+  source:
+    repoURL: https://github.com/stuttgart-things/platform-engineering-showcase
+    targetRevision: main
+    path: kasten/gitops-data-restore/app/overlays/apps-dev
+  destination:
+    server: https://10.31.102.115:6443
+    namespace: k10-gitops-test
+  syncPolicy:
+    automated:
+      prune: true
+      selfHeal: true
+    # Without a backoff, a self-heal sync right after `kubectl delete ns` runs
+    # while the namespace is still terminating, fails 5 times in a row and is
+    # not retried for the same revision (seen in the test).
+    retry:
+      limit: 10
+      backoff:
+        duration: 15s
+        factor: 2
+        maxDuration: 5m
+    # Argo CD creates the namespace BEFORE the sync. Without it, a sync after
+    # the namespace was deleted ("the rebuilt cluster") failed on every retry
+    # with 'namespaces "k10-gitops-test" not found'.
+    syncOptions:
+      - CreateNamespace=true

@@ -1,0 +1,7 @@
+---
+# SOURCE cluster oidc-test1: the application to migrate -- a namespace with a
+# PVC holding real data.
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: k10-migration-test
