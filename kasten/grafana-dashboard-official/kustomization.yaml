@@ -1,0 +1,15 @@
+---
+# The official Veeam Kasten Grafana dashboard (grafana.com 21065, org
+# kastenio, revision 2), vendored as JSON. Needs the federation from
+# ../monitoring-alerting (02-scrapeconfig.yaml) -- see README.md.
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+configMapGenerator:
+  - name: k10-dashboard-official
+    namespace: monitoring
+    files:
+      - k10-official-21065.json
+    options:
+      disableNameSuffixHash: true
+      labels:
+        grafana_dashboard: "1"
