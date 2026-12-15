@@ -9,6 +9,14 @@
 #   policies_count      policies by last-run status
 #   profiles_count      Location Profiles by status
 #   *_free_space_percent  K10's own catalog/jobs/logging volumes
+# and for the official Kasten dashboard (../grafana-dashboard-official):
+#   *_persistent_volume_*  used bytes of those volumes
+#   data_operation_*, data_upload_session_*  transfer bytes/duration per PVC
+#   exec_*, limiter_*      executor and rate limiter load
+#   export_/snapshot_storage_size_bytes, repository_data_*  sizes and pruning
+#   process_cpu_seconds_total, process_resident_memory_bytes  K10's services
+#     (the dashboard filters them on k10_cluster, the label added below, so
+#     they do not mix with the cluster's own process_* series)
 #
 # The label release=kube-prometheus-stack is what the operator selects
 # ScrapeConfigs by (the catalog does not open scrapeConfigSelector).
@@ -25,7 +33,7 @@ spec:
   honorLabels: true
   params:
     match[]:
-      - '{__name__=~"action_.*|compliance_count|policies_count|profiles_count|catalog_persistent_volume_free_space_percent|jobs_persistent_volume_free_space_percent|logging_persistent_volume_free_space_percent"}'
+      - '{__name__=~"action_.*|compliance_count|policies_count|profiles_count|.*_persistent_volume_(free_space_percent|disk_space_used_bytes)|data_operation_.*|data_upload_session_.*|exec_.*|limiter_.*|export_storage_size_bytes|snapshot_storage_size_bytes|repository_data_.*|process_cpu_seconds_total|process_resident_memory_bytes"}'
   staticConfigs:
     - targets:
         - prometheus-server.kasten-io.svc.cluster.local:80
