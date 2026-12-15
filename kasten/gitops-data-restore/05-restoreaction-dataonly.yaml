@@ -1,0 +1,19 @@
+---
+# TARGET cluster apps-dev: restore ONLY the volume data of the imported restore
+# point into the PVC that Argo CD created. Deployments, ConfigMaps, ... are
+# not touched -- they come from git.
+#   export RESTORE_POINT=$(kubectl get restorepoints -n k10-gitops-test \
+#     --sort-by=.metadata.creationTimestamp -o jsonpath='{.items[-1].metadata.name}')
+#   envsubst < 05-restoreaction-dataonly.yaml | kubectl create -f -
+apiVersion: actions.kio.kasten.io/v1alpha1
+kind: RestoreAction
+metadata:
+  generateName: restore-k10-gitops-test-dataonly-
+  namespace: k10-gitops-test
+spec:
+  subject:
+    kind: RestorePoint
+    name: ${RESTORE_POINT}
+    namespace: k10-gitops-test
+  targetNamespace: k10-gitops-test
+  dataOnly: true

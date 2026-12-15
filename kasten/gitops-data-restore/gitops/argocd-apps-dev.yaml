@@ -1,0 +1,21 @@
+---
+# TARGET cluster apps-dev (Argo CD on platform-sthings): the SAME app from the
+# SAME repo, overlay apps-dev. Stands for "the rebuilt cluster": git brings
+# everything back except the volume content.
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: k10-gitops-test-apps-dev
+  namespace: argocd
+spec:
+  project: apps-dev
+  source:
+    repoURL: https://github.com/stuttgart-things/platform-engineering-showcase
+    targetRevision: main
+    path: kasten/gitops-data-restore/app/overlays/apps-dev
+  destination:
+    server: https://10.31.102.115:6443
+  syncPolicy:
+    automated:
+      prune: true
+      selfHeal: true

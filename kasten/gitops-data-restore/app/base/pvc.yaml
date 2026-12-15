@@ -1,0 +1,15 @@
+---
+# StorageClass per cluster in the overlays: oidc-test1 nfs4-csi, apps-dev
+# nfs-csi. The difference lives in git, no K10 TransformSet needed.
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: data
+  namespace: k10-gitops-test
+spec:
+  accessModes:
+    - ReadWriteOnce
+  storageClassName: STORAGECLASS-SET-BY-OVERLAY
+  resources:
+    requests:
+      storage: 1Gi
