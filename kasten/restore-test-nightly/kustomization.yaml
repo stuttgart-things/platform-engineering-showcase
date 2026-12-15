@@ -1,0 +1,10 @@
+---
+# TARGET cluster apps-dev: K10 federation + restore-test alerts on its
+# kube-prometheus-stack. The restore test itself is the import policy from
+# ../cross-cluster-migration (06-importpolicy.yaml) -- see README.md.
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+resources:
+  - 01-networkpolicy.yaml
+  - 02-scrapeconfig.yaml
+  - 03-prometheusrule.yaml

@@ -68,6 +68,18 @@ spec:
               fi
               cat /data/created-at.txt /data/marker.txt /data/random.sha256
               exec sleep infinity
+          # Self-check for the nightly restore test (../restore-test-nightly):
+          # Ready only if the data matches its checksum. On the source it turns
+          # Ready once the data is written; after a restore only if the
+          # restored data is intact.
+          readinessProbe:
+            exec:
+              command:
+                - sha256sum
+                - -c
+                - /data/random.sha256
+            periodSeconds: 60
+            timeoutSeconds: 30
           securityContext:
             allowPrivilegeEscalation: false
             capabilities:

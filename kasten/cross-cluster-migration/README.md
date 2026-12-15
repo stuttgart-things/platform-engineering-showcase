@@ -21,11 +21,11 @@ Tested 2026-12-14 (Issue #97 scenario 3):
 | File | Cluster | What |
 |---|---|---|
 | `01-namespace.yaml` | source | Namespace `k10-migration-test` |
-| `02-workload.yaml` | source | PVC `data` (1Gi, `nfs4-csi`) + Deployment `writer`: 10 MiB random data + sha256 **once**, plus `.kopiaignore` (see below) |
+| `02-workload.yaml` | source | PVC `data` (1Gi, `nfs4-csi`) + Deployment `writer`: 10 MiB random data + sha256 **once**, plus `.kopiaignore` (see below); `readinessProbe: sha256sum -c` for the nightly restore test ([../restore-test-nightly](../restore-test-nightly)) |
 | `03-policy.yaml` | source | Policy `k10-migration-test-export`: daily backup, keep 3, export **with data** to Profile `migration` |
 | `04-runaction-export.yaml` | source | Run the export policy now |
 | `05-transformset.yaml` | target | TransformSet `storageclass-nfs4-to-nfs-csi`: `/spec/storageClassName` of every PVC → `nfs-csi` |
-| `06-importpolicy.yaml` | target | Policy `k10-migration-test-import`: import from Profile `migration` + restore with the TransformSet (`envsubst`, needs `RECEIVE_STRING`) |
+| `06-importpolicy.yaml` | target | Policy `k10-migration-test-import`: import from Profile `migration` + restore with the TransformSet (`envsubst`, needs `RECEIVE_STRING`); daily at **03:00**, after the source's export |
 | `07-runaction-import.yaml` | target | Run the import policy now |
 | `kustomization.yaml` | source | 01–03 |
 

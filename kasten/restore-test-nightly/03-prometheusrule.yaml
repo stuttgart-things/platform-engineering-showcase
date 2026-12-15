@@ -1,0 +1,60 @@
+---
+# Nightly restore test = the import policy k10-migration-test-import on
+# apps-dev (../cross-cluster-migration): every night it imports oidc-test1's
+# export and RESTORES it into k10-migration-test. The writer there has a
+# readinessProbe `sha256sum -c` -- the restored pod is only Ready if the
+# restored data is intact.
+#
+# Three ways a restore test can go wrong, one alert each:
+#   failed   K10 ran the restore and it failed / was cancelled
+#   missing  no successful restore in 26h -- e.g. the import ran before the
+#            export had finished and was Skipped (seen 2026-12-15), the policy
+#            was paused, K10 was down
+#   invalid  K10 says Complete, but the restored data fails its checksum
+#
+# More restore tests: add the import policy to RESTORE_TEST_POLICIES (the
+# regex in the first two rules) and a third rule for its namespace.
+apiVersion: monitoring.coreos.com/v1
+kind: PrometheusRule
+metadata:
+  name: k10-restore-test
+  namespace: monitoring
+  labels:
+    release: kube-prometheus-stack
+spec:
+  groups:
+    - name: k10-restore-test
+      rules:
+        - alert: K10RestoreTestFailed
+          expr: |
+            sum by (policy) (
+              increase(action_restore_ended_count{policy=~"k10-migration-test-import", state=~"failed|cancelled"}[2h])
+            ) > 0
+          labels:
+            severity: warning
+          annotations:
+            summary: "K10 restore test {{ $labels.policy }} failed"
+            description: "A restore of the nightly restore test {{ $labels.policy }} ended failed or cancelled in the last 2h. Check the RestoreActions in the app namespace on apps-dev."
+        - alert: K10RestoreTestMissing
+          expr: |
+            (
+              sum(increase(action_restore_ended_count{policy=~"k10-migration-test-import", state="succeeded"}[26h]))
+              or on() vector(0)
+            ) < 1
+          for: 30m
+          labels:
+            severity: warning
+            policy: k10-migration-test-import
+          annotations:
+            summary: "No successful K10 restore test in 26h"
+            description: "The nightly restore test k10-migration-test-import has not completed a restore for 26h: import skipped (export not finished / no new restore point), policy paused, or K10 down."
+        - alert: K10RestoredDataInvalid
+          expr: |
+            kube_deployment_status_replicas_available{namespace="k10-migration-test", deployment="writer"} < 1
+          for: 15m
+          labels:
+            severity: warning
+            policy: k10-migration-test-import
+          annotations:
+            summary: "Restored data in k10-migration-test fails its checksum"
+            description: "The writer restored by the nightly restore test is not Ready for 15m -- its readinessProbe (sha256sum -c) fails, or the pod cannot start on the restored volume."
