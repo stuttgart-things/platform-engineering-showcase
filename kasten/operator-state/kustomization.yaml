@@ -1,0 +1,10 @@
+---
+# Namespace, Order and policy. The CRDs come from machinery-order-service
+# (see README.md); the Order's status and the Message are set by
+# 03-order-status.sh, Run/Restore actions are created imperatively.
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+resources:
+  - 01-namespace.yaml
+  - 02-order.yaml
+  - 04-policy.yaml

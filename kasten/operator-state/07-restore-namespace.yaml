@@ -1,0 +1,16 @@
+---
+# Full in-place restore of the deleted namespace from RestorePoint
+# before-delete (06): Orders and Messages as the backup holds them.
+# kubectl create -f (generateName).
+apiVersion: actions.kio.kasten.io/v1alpha1
+kind: RestoreAction
+metadata:
+  generateName: restore-namespace-
+  namespace: k10-order-test
+spec:
+  subject:
+    apiVersion: apps.kio.kasten.io/v1alpha1
+    kind: RestorePoint
+    name: before-delete
+    namespace: k10-order-test
+  targetNamespace: k10-order-test
