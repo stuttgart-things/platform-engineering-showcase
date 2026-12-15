@@ -16,6 +16,12 @@ metadata:
 spec:
   comment: Import of k10-migration-test from oidc-test1 (Location Profile migration), restore with StorageClass nfs-csi
   frequency: '@daily'
+  # 03:00, not 00:00: the source exports @daily at 00:00 and needs a few
+  # minutes. An import at 00:00 found no new restore point and was Skipped
+  # (2026-12-15) -- the nightly restore silently did not happen.
+  subFrequency:
+    minutes: [0]
+    hours: [3]
   actions:
     - action: import
       importParameters:

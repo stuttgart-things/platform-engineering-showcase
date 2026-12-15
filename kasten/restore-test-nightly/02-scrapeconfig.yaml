@@ -1,0 +1,26 @@
+---
+# TARGET cluster apps-dev: federate K10's Prometheus into the cluster
+# Prometheus, as on oidc-test1 (../monitoring-alerting/02-scrapeconfig.yaml).
+# The restore-test rules need the per-policy counters:
+#   action_restore_ended_count{policy, state}   restores of an import policy
+#   action_run_ended_count{policy, state}       runs of an import policy
+# plus the *_overall counters and compliance for the general K10 view.
+apiVersion: monitoring.coreos.com/v1alpha1
+kind: ScrapeConfig
+metadata:
+  name: k10-federate
+  namespace: monitoring
+  labels:
+    release: kube-prometheus-stack
+spec:
+  scrapeInterval: 60s
+  metricsPath: /k10/prometheus/federate
+  honorLabels: true
+  params:
+    match[]:
+      - '{__name__=~"action_.*|compliance_count|policies_count|profiles_count|.*_persistent_volume_free_space_percent"}'
+  staticConfigs:
+    - targets:
+        - prometheus-server.kasten-io.svc.cluster.local:80
+      labels:
+        k10_cluster: apps-dev
