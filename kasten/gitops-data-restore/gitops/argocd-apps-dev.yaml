@@ -15,7 +15,22 @@ spec:
     path: kasten/gitops-data-restore/app/overlays/apps-dev
   destination:
     server: https://10.31.102.115:6443
+    namespace: k10-gitops-test
   syncPolicy:
     automated:
       prune: true
       selfHeal: true
+    # Without a backoff, a self-heal sync right after `kubectl delete ns` runs
+    # while the namespace is still terminating, fails 5 times in a row and is
+    # not retried for the same revision (seen in the test).
+    retry:
+      limit: 10
+      backoff:
+        duration: 15s
+        factor: 2
+        maxDuration: 5m
+    # Argo CD creates the namespace BEFORE the sync. Without it, a sync after
+    # the namespace was deleted ("the rebuilt cluster") failed on every retry
+    # with 'namespaces "k10-gitops-test" not found'.
+    syncOptions:
+      - CreateNamespace=true

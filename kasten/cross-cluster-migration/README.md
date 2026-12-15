@@ -62,6 +62,10 @@ new PVC in another namespace showed this test's data. Fixed in the catalog (stut
 `subDir: <cluster>/${pv.metadata.name}`, one directory per PV); the checksum result above is
 unaffected, the volume just did not have a directory of its own.
 
+**Also found in scenario 4:** this restore created a `nfs4-csi` StorageClass on apps-dev -- K10 restores
+the StorageClass of a PVC along with it (labels of oidc-test1's Flux HelmRelease still on it). Exclude
+`storageclasses` from restores into another cluster, or delete the copy afterwards.
+
 The `.snapshot` one hits **every** K10 export of an NFS volume on this server, not only migrations:
 put a `.kopiaignore` into the volume (or have the app do it) before the first export.
 

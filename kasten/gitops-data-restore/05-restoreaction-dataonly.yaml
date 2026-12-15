@@ -1,10 +1,31 @@
 ---
 # TARGET cluster apps-dev: restore ONLY the volume data of the imported restore
-# point into the PVC that Argo CD created. Deployments, ConfigMaps, ... are
-# not touched -- they come from git.
-#   export RESTORE_POINT=$(kubectl get restorepoints -n k10-gitops-test \
+# point into the PVC that Argo CD created. Deployments, ConfigMaps, ... are not
+# touched -- they come from git.
+#
+# transforms: K10 re-creates the PVC from the BACKUP's spec, even with dataOnly
+# -- storageClassName nfs4-csi (oidc-test1) instead of nfs-csi (git, apps-dev).
+# Without the transform, the restored PVC differs from git in an immutable
+# field and Argo CD fails every sync afterwards. TransformSet from
+# ../cross-cluster-migration/05-transformset.yaml. kubectl needs
+# --validate=false: the published OpenAPI schema of RestoreAction marks `json`
+# as required even next to transformSetRef; the K10 API server accepts it.
+#
+# The import creates a cluster-scoped RestorePointContent, no RestorePoint in
+# the namespace. A RestorePoint that references it makes it restorable:
+#   export RPC=$(kubectl get restorepointcontents.apps.kio.kasten.io \
+#     -l k10.kasten.io/appNamespace=k10-gitops-test \
 #     --sort-by=.metadata.creationTimestamp -o jsonpath='{.items[-1].metadata.name}')
-#   envsubst < 05-restoreaction-dataonly.yaml | kubectl create -f -
+#   envsubst < 05-restoreaction-dataonly.yaml | kubectl create --validate=false -f -
+apiVersion: apps.kio.kasten.io/v1alpha1
+kind: RestorePoint
+metadata:
+  name: ${RPC}
+  namespace: k10-gitops-test
+spec:
+  restorePointContentRef:
+    name: ${RPC}
+---
 apiVersion: actions.kio.kasten.io/v1alpha1
 kind: RestoreAction
 metadata:
@@ -13,7 +34,11 @@ metadata:
 spec:
   subject:
     kind: RestorePoint
-    name: ${RESTORE_POINT}
+    name: ${RPC}
     namespace: k10-gitops-test
   targetNamespace: k10-gitops-test
   dataOnly: true
+  transforms:
+    - transformSetRef:
+        name: storageclass-nfs4-to-nfs-csi
+        namespace: kasten-io
