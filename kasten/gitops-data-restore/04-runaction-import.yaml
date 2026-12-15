@@ -1,0 +1,11 @@
+---
+apiVersion: actions.kio.kasten.io/v1alpha1
+kind: RunAction
+metadata:
+  generateName: run-k10-gitops-test-import-
+  namespace: kasten-io
+spec:
+  subject:
+    kind: Policy
+    name: k10-gitops-test-import
+    namespace: kasten-io

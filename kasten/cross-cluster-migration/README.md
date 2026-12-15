@@ -16,7 +16,7 @@ Tested 2026-12-14 (Issue #97 scenario 3):
 |---|---|
 | Export (oidc-test1, `run-k10-migration-test-export-…`) | `Complete` in ~1 min — CSI snapshot, export mode `Filesystem` to Profile `migration` |
 | Import (apps-dev, `run-k10-migration-test-import-…`) | `Complete` — restore point imported with the source policy's `receiveString` |
-| Restore (apps-dev, triggered by the import policy) | `Complete` in ~35 s — PVC `data` on **`nfs-csi`**, own PV directory, sha256 identical, original `created-at` timestamp |
+| Restore (apps-dev, triggered by the import policy) | `Complete` in ~35 s — PVC `data` on **`nfs-csi`**, sha256 identical, original `created-at` timestamp |
 
 | File | Cluster | What |
 |---|---|---|
@@ -55,6 +55,16 @@ all with the LabUL NFS server `10.31.101.26:/data/col1/sthings`:
 | `mount.nfs: Protocol not supported` | the server speaks **NFSv3 only**, the Argo CD AppSet mounts with `nfsvers=4.1` by default | cluster annotation `storage-platform.stuttgart-things.com/nfs-version: '3'` (ClusterStack XR + Backstage LabUL profile), StorageClass recreated (mountOptions are immutable) |
 | `rpc.statd is not running but is required for remote locking` | NFSv3 locking needs `rpc-statd`; the k3s nodes had no `nfs-common` (oidc-test1 has it) | `nfs-common` installed, `rpc-statd` enabled on all apps-dev nodes (playbook `sthings.baseos.nfs_client`) |
 | `chtimes /mnt/vol_data/kanister-pvc/.snapshot: read-only file system` | the server shows a read-only `.snapshot` directory in **every** directory; Kopia exports it and cannot set its mtime on restore -- all files are back, the restore is still `Failed` | `.kopiaignore` with `.snapshot` in the volume root (the writer creates it), so the export leaves it out |
+
+**Found later (scenario 4, 2026-12-15):** apps-dev's `nfs-csi` class had a fixed `subDir: apps-dev`, so
+**every** `nfs-csi` PVC of the cluster shared one directory -- the restored PVC here included. A
+new PVC in another namespace showed this test's data. Fixed in the catalog (stuttgart-things/argocd#971:
+`subDir: <cluster>/${pv.metadata.name}`, one directory per PV); the checksum result above is
+unaffected, the volume just did not have a directory of its own.
+
+**Also found in scenario 4:** this restore created a `nfs4-csi` StorageClass on apps-dev -- K10 restores
+the StorageClass of a PVC along with it (labels of oidc-test1's Flux HelmRelease still on it). Exclude
+`storageclasses` from restores into another cluster, or delete the copy afterwards.
 
 The `.snapshot` one hits **every** K10 export of an NFS volume on this server, not only migrations:
 put a `.kopiaignore` into the volume (or have the app do it) before the first export.

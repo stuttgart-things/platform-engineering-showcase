@@ -1,0 +1,27 @@
+---
+# SOURCE cluster oidc-test1 (Flux): the app from this repo, overlay oidc-test1.
+apiVersion: source.toolkit.fluxcd.io/v1
+kind: GitRepository
+metadata:
+  name: k10-gitops-test
+  namespace: flux-system
+spec:
+  interval: 5m
+  url: https://github.com/stuttgart-things/platform-engineering-showcase
+  ref:
+    branch: main
+---
+apiVersion: kustomize.toolkit.fluxcd.io/v1
+kind: Kustomization
+metadata:
+  name: k10-gitops-test
+  namespace: flux-system
+spec:
+  interval: 10m
+  sourceRef:
+    kind: GitRepository
+    name: k10-gitops-test
+  path: ./kasten/gitops-data-restore/app/overlays/oidc-test1
+  prune: true
+  wait: true
+  timeout: 5m

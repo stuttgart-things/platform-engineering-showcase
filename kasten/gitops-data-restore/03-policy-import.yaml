@@ -1,0 +1,21 @@
+---
+# TARGET cluster apps-dev: import the restore points of k10-gitops-test from
+# bucket k10-migration -- import ONLY, no restore action. The restore is a
+# separate dataOnly RestoreAction (05): git already brought the objects back.
+#   export RECEIVE_STRING=...     # from the source policy, see README.md
+#   envsubst < 03-policy-import.yaml | kubectl apply -f -
+apiVersion: config.kio.kasten.io/v1alpha1
+kind: Policy
+metadata:
+  name: k10-gitops-test-import
+  namespace: kasten-io
+spec:
+  comment: Import of k10-gitops-test from oidc-test1 (Location Profile migration), restore is dataOnly by hand
+  frequency: '@daily'
+  actions:
+    - action: import
+      importParameters:
+        profile:
+          name: migration
+          namespace: kasten-io
+        receiveString: ${RECEIVE_STRING}
