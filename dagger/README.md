@@ -2,23 +2,17 @@
 
 ## PY LINT
 
-[daggervers](https://daggerverse.dev/mod/github.com/act3-ai/dagger/python@1886b9cd94972fc0bebcdc72f8aad685711d747f)
-[module-code]https://github.com/act3-ai/dagger/blob/python/v0.1.4/python/main.go
-
+Uses the module [python](https://github.com/stuttgart-things/dagger/tree/main/python), which needs Dagger 1.0 or later.
 
 ```bash
-dagger call --src dagger/python-webapp \
--m github.com/act3-ai/dagger/python@python/v0.1.4 lint
+dagger call -m github.com/stuttgart-things/dagger/python@v1.1.0 \
+lint --src dagger/python-webapp --paths .
 
-dagger call --src dagger/python-webapp \
--m github.com/act3-ai/dagger/python@python/v0.1.4 lint \
---skip "ruff-check,pyright,ruff-format,pylint"
-
-dagger call --src dagger/python-webapp \
--m github.com/act3-ai/dagger/python@python/v0.1.4 lint \
---ignore-error=true
+dagger call -m github.com/stuttgart-things/dagger/python@v1.1.0 \
+format-check --src dagger/python-webapp --paths .
 ```
 
+`lint` fails for this example on purpose: `app.py` has an unused variable.
 
 ## BUILD IMAGE
 
