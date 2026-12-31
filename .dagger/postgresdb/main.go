@@ -82,9 +82,16 @@ func (m *Postgresdb) KyvernoValidation(
 	policy *dagger.Directory,
 	resource *dagger.Directory,
 ) error {
-	return dag.Kyverno().Validate(
+	report, err := dag.Kyverno().Validate(
 		ctx,
-		policy,
+		// Without the subdirectories: manifests of the demo there make Kyverno
+		// skip the whole directory, so it would check nothing.
+		policy.Filter(dagger.DirectoryFilterOpts{Include: []string{"*.yaml"}}),
 		resource,
+		// The policies are kyverno.io/v1 ClusterPolicies. Kyverno 1.20, the
+		// module's default, no longer runs those.
+		dagger.KyvernoValidateOpts{KyvernoVersion: "1.19.2"},
 	)
+	fmt.Println(report)
+	return err
 }

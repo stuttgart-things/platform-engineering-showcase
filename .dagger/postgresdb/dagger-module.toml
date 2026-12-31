@@ -1,0 +1,13 @@
+name = "postgresdb"
+engineVersion = "v1.0.0"
+
+[runtime]
+source = "go"
+
+[[dependencies]]
+name = "git-files-changed"
+source = "github.com/valorl/daggerverse/git-files-changed@e8b25b9c6589f13b362dcaf94acda967f26f6700"
+
+[[dependencies]]
+name = "kyverno"
+source = "github.com/stuttgart-things/dagger/kyverno@e81ca2f1bd654c9d65d61b32f52a758d7fc872f1"

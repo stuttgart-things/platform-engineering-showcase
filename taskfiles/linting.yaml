@@ -4,7 +4,7 @@ vars:
   PROJECT_NAME:
     sh: echo ${PWD##*/}
   MODULE: github.com/stuttgart-things/blueprints/repository-linting
-  VERSION: v1.17.0
+  VERSION: v4.0.0
 
 tasks:
   lint-repository-files:
@@ -29,10 +29,12 @@ tasks:
       - |
         dagger call -m {{ .MODULE }}@{{ .VERSION }} {{ .FUNCTION }} \
         --report-file {{ .REPORT_FILE }} \
+        --model "{{ .AI_MODEL }}" \
         export --path {{ .EXPORT_PATH }}
 
         code {{ .EXPORT_PATH }}
     vars:
       FUNCTION: analyze-report
+      AI_MODEL: '{{ .AI_MODEL | default "gemini-2.5-flash" }}'
       REPORT_FILE: /tmp/{{ .PROJECT_NAME }}-lint-findings.txt
       EXPORT_PATH: "/tmp/{{ .PROJECT_NAME }}-analyzed-findings.txt"
