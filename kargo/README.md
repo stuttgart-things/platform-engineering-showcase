@@ -8,7 +8,7 @@ Prerequisites: cert-manager and Argo CD (see [../argocd](../argocd/README.md)).
 
 ```bash
 # renovate: datasource=helm depName=argo-rollouts registryUrl=https://argoproj.github.io/argo-helm
-argo_rollouts_chart_version=2.43.12
+argo_rollouts_chart_version=2.44.3
 helm install argo-rollouts argo-rollouts \
 --repo https://argoproj.github.io/argo-helm \
 --version $argo_rollouts_chart_version \
