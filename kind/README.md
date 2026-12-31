@@ -195,7 +195,7 @@ exportKubeConfig:
 ```bash
 # INSTALL
 # renovate: datasource=helm depName=vcluster registryUrl=https://charts.loft.sh
-VCLUSTER_VERSION=0.38.0
+VCLUSTER_VERSION=0.38.1
 
 helm repo add loft https://charts.loft.sh && \
 helm repo update
@@ -210,7 +210,7 @@ loft/vcluster --version ${VCLUSTER_VERSION}  \
 
 ```bash
 # renovate: datasource=helm depName=vcluster registryUrl=https://charts.loft.sh
-VCLUSTER_VERSION=0.38.0
+VCLUSTER_VERSION=0.38.1
 
 # renovate: datasource=docker depName=ghcr.io/stuttgart-things/xplane-vcluster
 kcl run --quiet oci://ghcr.io/stuttgart-things/xplane-vcluster:0.29.6 -D params='{
