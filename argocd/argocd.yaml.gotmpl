@@ -13,7 +13,7 @@ helmfiles:
   - path: git::https://github.com/stuttgart-things/helm.git@cicd/argocd.yaml.gotmpl
     values:
       # renovate: datasource=helm depName=argo-cd registryUrl=https://argoproj.github.io/argo-helm
-      - version: 10.20.4
+      - version: 10.21.2
       - serviceType: NodePort
       - nodePortHttp: 31443
       - namespace: argocd
