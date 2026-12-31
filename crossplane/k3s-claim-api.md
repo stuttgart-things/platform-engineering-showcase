@@ -26,7 +26,7 @@ helmfile apply -f git::https://github.com/stuttgart-things/helm.git@cicd/flux-op
 <summary>RENDER FLUX CONFIG</summary>
 
 ```bash
-dagger call -m github.com/stuttgart-things/dagger/kcl@v0.76.0 run \
+dagger call -m github.com/stuttgart-things/dagger/kcl@v1.0.0 run \
 --oci-source ghcr.io/stuttgart-things/kcl-flux-instance:0.3.3 \
 --parameters " \
 name=flux, \
@@ -49,22 +49,22 @@ export -path ./flux-instance.yaml
 <summary>ADD CLUSTER TO CROSSPLANE (SOPS ENCRYPTED)</summary>
 
 ```bash
-dagger call -m github.com/stuttgart-things/blueprints/crossplane-configuration@v3.12.4 add-cluster \
---clusterName=in-cluster \
+dagger call -m github.com/stuttgart-things/blueprints/crossplane-configuration@v4.0.0 add-cluster \
+--cluster-name=in-cluster \
 --deploy-to-cluster=false \
---useClusterProviderConfig=true \
+--use-cluster-provider-config=true \
 --providers="kubernetes,helm" \
 --kubeconfig-cluster file:///home/sthings/.kube/k3s \
 --encrypt-with-sops=true \
---age-public-key=env:AGE_PUB \
+--age-public-key=env://AGE_PUB \
 export --path=/tmp/output.yaml \
 --progress plain -vv
 ```
 
 ```bash
 # DECRYPT SECRET FOR VERIFY
-dagger call -m github.com/stuttgart-things/dagger/sops@v0.77.0 decrypt \
---age-key env:SOPS_AGE_KEY  \
+dagger call -m github.com/stuttgart-things/dagger/sops@v1.0.0 decrypt \
+--age-key env://SOPS_AGE_KEY  \
 --encrypted-file /tmp/output.yaml \
 export --path=/tmp/secrets.dec.yaml
 ```

@@ -4,8 +4,8 @@ tasks:
   create-custom-vmconfig:
     desc: Create new VM configuration
     vars:
-      DAGGER_MODULE: /home/sthings/projects/blueprints/configuration #github.com/stuttgart-things/blueprints/configuration
-      DAGGER_MODULE_VERSION: v1.30.1
+      DAGGER_MODULE: github.com/stuttgart-things/blueprints/configuration
+      DAGGER_MODULE_VERSION: v4.0.0
       DAGGER_FUNCTION: vsphere-vm
       VM_NAME:
         sh: gum input --placeholder "VM Name"
@@ -50,7 +50,7 @@ tasks:
       GROUP: "stuttgart-things"
     cmds:
       - |
-        dagger call -m {{ .DAGGER_MODULE }} {{ .DAGGER_FUNCTION }} \
+        dagger call -m {{ .DAGGER_MODULE }}@{{ .DAGGER_MODULE_VERSION }} {{ .DAGGER_FUNCTION }} \
           --src ./ \
           --config-parameters "
             name={{ .VM_NAME }},
@@ -68,7 +68,7 @@ tasks:
             useVault={{ .USE_VAULT }},
             vaultSecretPath={{ .VAULT_SECRET_PATH }}
             " \
-          --token=env:GITHUB_TOKEN \
+          --token=env://GITHUB_TOKEN \
           --create-branch={{ .CREATE_BRANCH }} \
           --commit-config={{ .COMMIT_CONFIG }} \
           --create-pull-request={{ .CREATE_PR }} \
@@ -82,7 +82,7 @@ tasks:
     desc: Check vSphere resources (datastores or networks)
     vars:
       DAGGER_MODULE: github.com/stuttgart-things/dagger/packer
-      DAGGER_MODULE_VERSION: v0.49.2
+      DAGGER_MODULE_VERSION: v1.0.0
       RESOURCE_TYPE:
         sh: gum choose --header "Resource Type" "check-datastores" "check-networks"
       VCENTER_FQDN:
@@ -98,9 +98,9 @@ tasks:
     cmds:
       - |
         dagger call -m {{ .DAGGER_MODULE }}@{{ .DAGGER_MODULE_VERSION }} {{ .RESOURCE_TYPE }} \
-          --vcenter env:VCENTER_FQDN \
-          --username env:VCENTER_USER \
-          --password env:VCENTER_PASSWORD \
+          --vcenter env://VCENTER_FQDN \
+          --username env://VCENTER_USER \
+          --password env://VCENTER_PASSWORD \
           --datacenter="{{ .DATACENTER }}" \
           --progress plain -vv \
           export --path={{ .OUTPUT_PATH }}
@@ -113,7 +113,7 @@ tasks:
     desc: Create Ansible requirement files from templates
     vars:
       DAGGER_MODULE: github.com/stuttgart-things/blueprints/configuration
-      DAGGER_MODULE_VERSION: v1.29.0
+      DAGGER_MODULE_VERSION: v4.0.0
       DAGGER_FUNCTION: create-ansible-requirement-files
       TEMPLATE_PATHS: https://raw.githubusercontent.com/stuttgart-things/ansible/refs/heads/main/templates/requirements.yaml.tmpl
       DATA_FILE: https://raw.githubusercontent.com/stuttgart-things/ansible/refs/heads/main/templates/requirements-data.yaml
@@ -131,7 +131,7 @@ tasks:
     desc: Render VM README from template
     vars:
       DAGGER_MODULE: github.com/stuttgart-things/blueprints/configuration
-      DAGGER_MODULE_VERSION: v1.29.0
+      DAGGER_MODULE_VERSION: v4.0.0
       DAGGER_FUNCTION: render-metadata
       SRC_PATH:
         sh: gum input --placeholder "Source Path" --value "/home/sthings/projects/blueprints/tests/configuration/"
@@ -157,7 +157,7 @@ tasks:
     desc: Render VM Executionfile from template
     vars:
       DAGGER_MODULE: github.com/stuttgart-things/blueprints/configuration
-      DAGGER_MODULE_VERSION: v1.29.0
+      DAGGER_MODULE_VERSION: v4.0.0
       DAGGER_FUNCTION: render-metadata
       SRC_PATH:
         sh: gum input --placeholder "Source Path" --value "/home/sthings/projects/blueprints/tests/vm/"
@@ -181,4 +181,4 @@ tasks:
 
 
 
-#dagger call -m github.com/stuttgart-things/blueprints/vm@v3.12.4 bake-local-by-profile --src ./ --profile execution.yaml --vault-secret-id env:VAULT_SECRET_ID --vault-role-id env:VAULT_ROLE_ID --ansible-user env:ANSIBLE_USER --ansible-password env:ANSIBLE_PASSWORD --progress plain -vv export --path ./
+#dagger call -m github.com/stuttgart-things/blueprints/vm@v4.0.0 bake-local-by-profile --src ./ --profile-file execution.yaml --vault-secret-id env://VAULT_SECRET_ID --vault-role-id env://VAULT_ROLE_ID --ansible-user env://ANSIBLE_USER --ansible-password env://ANSIBLE_PASSWORD --progress plain -vv export --path ./

@@ -246,17 +246,17 @@ tasks:
         - v1.33.7
       KUBECONFIG_PATH: ~/.kube
       # stuttgart-things KCL kind-cluster module rendered via Dagger
-      KCL_DAGGER_MODULE: github.com/stuttgart-things/dagger/kcl@v0.119.0
+      KCL_DAGGER_MODULE: github.com/stuttgart-things/dagger/kcl@v1.0.0
       KIND_OCI_MODULE: ghcr.io/stuttgart-things/kind-cluster:0.4.0
       # optional CNI install (needed when disableDefaultCNI=true, i.e. no built-in CNI)
-      HELM_DAGGER_MODULE: github.com/stuttgart-things/dagger/helm@v0.119.0
+      HELM_DAGGER_MODULE: github.com/stuttgart-things/dagger/helm@v1.0.0
       CILIUM_CRDS_KUSTOMIZE: https://github.com/stuttgart-things/helm/infra/crds/cilium
       CILIUM_HELMFILE_REF: "git::https://github.com/stuttgart-things/helm.git@infra/cilium.yaml.gotmpl"
 
   deploy-platform:
     desc: Deploy the platform bundle (cilium/openebs/tekton/crossplane) via the central helmfile
     vars:
-      HELM_DAGGER_MODULE: github.com/stuttgart-things/dagger/helm@v0.119.0
+      HELM_DAGGER_MODULE: github.com/stuttgart-things/dagger/helm@v1.0.0
       HELM_GIT_REPO: git::https://github.com/stuttgart-things/helm.git
       BUNDLE_DIR: bundles
       BUNDLE_FILE: platform.yaml.gotmpl
@@ -327,7 +327,7 @@ tasks:
   deploy-crossplane:
     desc: Deploy Crossplane (core, providers, functions/configs, provider-configs) via dagger helmfile-operation
     vars:
-      HELM_DAGGER_MODULE: github.com/stuttgart-things/dagger/helm@v0.119.0
+      HELM_DAGGER_MODULE: github.com/stuttgart-things/dagger/helm@v1.0.0
       HELM_GIT_REPO: git::https://github.com/stuttgart-things/helm.git
       KUBECONFIG_PATH: ~/.kube
       ALL_KUBECONFIGS:
@@ -390,7 +390,7 @@ tasks:
   deploy-tekton:
     desc: 'CI storage + pipelines: OpenEBS (gum-confirmed) + Tekton operator/pipeline'
     vars:
-      HELM_DAGGER_MODULE: github.com/stuttgart-things/dagger/helm@v0.119.0
+      HELM_DAGGER_MODULE: github.com/stuttgart-things/dagger/helm@v1.0.0
       HELM_GIT_REPO: git::https://github.com/stuttgart-things/helm.git
       KUBECONFIG_PATH: ~/.kube
       ALL_KUBECONFIGS:
@@ -619,7 +619,7 @@ tasks:
   deploy-sops-operator:
     desc: 'Secrets layer: cert-manager (deployed only if missing) + sops-secrets-operator + age key'
     vars:
-      HELM_DAGGER_MODULE: github.com/stuttgart-things/dagger/helm@v0.119.0
+      HELM_DAGGER_MODULE: github.com/stuttgart-things/dagger/helm@v1.0.0
       HELM_GIT_REPO: git::https://github.com/stuttgart-things/helm.git
       SOPS_OPERATOR_REF: v0.8.4
       SOPS_OPERATOR_KUSTOMIZE: https://github.com/stuttgart-things/sops-secrets-operator/config/default
