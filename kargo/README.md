@@ -35,7 +35,7 @@ unset KARGO_ADMIN_PASSWORD
 
 ```bash
 # renovate: datasource=docker depName=ghcr.io/akuity/kargo-charts/kargo
-kargo_chart_version=1.12.7
+kargo_chart_version=1.12.10
 helm upgrade --install kargo \
 oci://ghcr.io/akuity/kargo-charts/kargo \
 --version $kargo_chart_version \
